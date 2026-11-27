@@ -125,7 +125,15 @@ export default function InteractiveWorldPrototype() {
         <section className={s.world} id="world" aria-labelledby="world-heading">
           <div className={s.worldHeading}><h2 id="world-heading">Explore my work</h2><p>Choose a place to explore a topic.</p></div>
           <div className={s.scene}>
-            <img className={s.sceneImage} src={sitePath("/prototype-art/research-world.png")} alt="" width="1672" height="941" />
+            <picture>
+              <source
+                media="(max-width: 680px)"
+                type="image/webp"
+                srcSet={`${sitePath("/prototype-art/research-world-720.webp")} 720w, ${sitePath("/prototype-art/research-world-1080.webp")} 1080w`}
+                sizes="calc(100vw - 36px)"
+              />
+              <img className={s.sceneImage} src={sitePath("/prototype-art/research-world.png")} alt="" width="1672" height="941" />
+            </picture>
             <svg className={s.orbits} viewBox="0 0 1000 610" preserveAspectRatio="none" aria-hidden="true"><path d="M200 290 C350 340 425 280 510 325 S700 220 810 285" /><path d="M250 470 C390 425 430 335 510 325 S670 450 780 465" /><circle r="3" fill="#ffe4a9"><animateMotion dur="10s" repeatCount="indefinite" path="M200 290 C350 340 425 280 510 325 S700 220 810 285" /></circle><circle r="3" fill="#ffe4a9"><animateMotion dur="13s" repeatCount="indefinite" path="M250 470 C390 425 430 335 510 325 S670 450 780 465" /></circle></svg>
             <div className={s.hotspots}>{topics.map((topic) => <button key={topic.id} type="button" className={`${s.hotspot} ${s[topic.id]}`} aria-pressed={selection?.location === "map" && selection.topic === topic.id} aria-controls="topic-detail" onClick={() => select(topic.id, "map")}><span className={s.hotspotDot} aria-hidden="true" /><span className={s.hotspotText}><strong>{topic.title}</strong><small>{topic.place}</small></span></button>)}</div>
           </div>
