@@ -1,0 +1,295 @@
+{
+const PLACES = [
+  { name: "Online learning", at: [.215, .345], look: [.26, .27], title: "Online Non-convex Learning in Dynamic Environments",
+    text: "Algorithms that keep adapting while the environment changes, with dynamic and adaptive regret guarantees. NeurIPS 2024, with Lijun Zhang.",
+    links: [["Paper and citation", "https://xzptofu.github.io/portfolio-preview/publications/"], ["PyNOL toolkit", "https://github.com/xzptofu/PyNOL/tree/xzp"]] },
+  { name: "Quant", at: [.715, .36], look: [.74, .24], title: "Reading earnings calls",
+    text: "Designing and training a decision-making head on a frozen ChronoGPT model to predict stock returns after earnings calls. In progress.",
+    links: [["All projects", "https://xzptofu.github.io/portfolio-preview/projects/"]] },
+  { name: "Fun projects", at: [.235, .765], look: [.25, .62], title: "Not My Fault",
+    text: "An Overwatch replay reviewer where Judge Murphy watches a fight from up to five perspectives and returns a verdict with clickable evidence. Cal Hacks 13.0.",
+    links: [["Code", "https://github.com/LuQilin6/OverJudge"], ["Overview", "https://devpost.com/software/not-my-fault"]] },
+  { name: "Robotics", at: [.755, .785], look: [.79, .63], title: "Safe robotic manipulation",
+    text: "At BAIR, I develop safe manipulation policies with reinforcement learning, using a custom MJX-Warp environment. In progress.",
+    links: [["All projects", "https://xzptofu.github.io/portfolio-preview/projects/"]] },
+];
+const ASPECT = 1672 / 941, PLAZA = [.522, .468], MOON = [.897, .065];
+const $ = (id) => document.getElementById(id);
+const canvas = $("world"), note = $("note");
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let chosen = -1, opener = null;
+
+const buttons = PLACES.map((place, i) => {
+  const el = document.createElement("button");
+  el.type = "button"; el.textContent = place.name; el.setAttribute("aria-pressed", "false");
+  el.addEventListener("click", () => choose(i));
+  $("places").append(el);
+  return el;
+});
+function choose(i) {
+  if (chosen >= 0) buttons[chosen].setAttribute("aria-pressed", "false");
+  chosen = i;
+  document.body.classList.toggle("zoomed", i >= 0);
+  note.hidden = i < 0;
+  if (i < 0) { opener?.focus({ preventScroll: true }); return; }
+  const place = PLACES[i];
+  opener = buttons[i]; opener.setAttribute("aria-pressed", "true");
+  $("note-title").textContent = place.title;
+  $("note-text").textContent = place.text;
+  $("note-links").replaceChildren(...place.links.map(([label, href]) => Object.assign(document.createElement("a"), { textContent: label, href })));
+  $("close").focus({ preventScroll: true });
+}
+$("close").addEventListener("click", () => choose(-1));
+addEventListener("keydown", (e) => { if (e.key === "Escape" && chosen >= 0) choose(-1); });
+
+// Without WebGL2 the page still shows the painted scene and working links.
+function placeButtons(centre, view) {
+  const w = innerWidth, h = innerHeight;
+  buttons.forEach((el, i) => {
+    const [x, y] = PLACES[i].at;
+    el.style.transform = `translate(${((x - centre[0]) / view[0] + .5) * w}px,${((y - centre[1]) / view[1] + .5) * h}px) translate(-50%,-50%)`;
+  });
+}
+function viewSize(zoom) {
+  const screen = innerWidth / innerHeight;
+  const v = screen > ASPECT ? [1, ASPECT / screen] : [screen / ASPECT, 1];
+  return v.map((n) => n * .955 / zoom);
+}
+function fallback() {
+  document.body.style.backgroundImage = "url(assets/front.webp),url(assets/back.webp)";
+  canvas.remove();
+  const lay = () => { const v = viewSize(1); placeButtons([.5, .5], [v[0] / .955, v[1] / .955]); };
+  lay(); addEventListener("resize", lay);
+}
+
+const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance" });
+const floats = gl && gl.getExtension("EXT_color_buffer_float");
+if (!floats) fallback(); else start().catch((err) => { console.error(err); fallback(); });
+
+async function start() {
+  const load = async (url, premultiplyAlpha) => {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`${url}: ${res.status}`);
+    return createImageBitmap(await res.blob(), { premultiplyAlpha, colorSpaceConversion: "none" });
+  };
+  const images = await Promise.all(["back.webp", "front.webp", "maps.png"].map((f) => load(`assets/${f}`, "none")));
+
+  // GL helpers
+  function program(vert, frag) {
+    const p = gl.createProgram();
+    for (const [type, src] of [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]]) {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src); gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+      gl.attachShader(p, sh);
+    }
+    gl.bindAttribLocation(p, 0, "a"); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const u = {};
+    for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) {
+      const info = gl.getActiveUniform(p, i);
+      u[info.name] = [gl.getUniformLocation(p, info.name), info.type];
+    }
+    return { p, u };
+  }
+  const P = {};
+  for (const k of ["splat", "advect", "curl", "divergence", "pressure", "project", "wake", "sparks", "scene"]) P[k] = program(SHADERS.vert, SHADERS[k]);
+  P.points = program(SHADERS.pointVert, SHADERS.pointFrag);
+
+  function texture(w, h, internal, format, type, data, { filter = gl.LINEAR, wrap = gl.CLAMP_TO_EDGE, mips = false } = {}) {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    if (data instanceof ImageBitmap) gl.texImage2D(gl.TEXTURE_2D, 0, internal, format, type, data);
+    else gl.texImage2D(gl.TEXTURE_2D, 0, internal, w, h, 0, format, type, data);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mips ? gl.LINEAR_MIPMAP_LINEAR : filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+    if (mips) gl.generateMipmap(gl.TEXTURE_2D);
+    return t;
+  }
+  function target(w, h, opts = {}, internal = gl.RGBA16F, type = gl.HALF_FLOAT, data = null) {
+    const make = () => {
+      const tex = texture(w, h, internal, gl.RGBA, type, data, opts), fb = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      return { tex, fb };
+    };
+    const t = { w, h, mips: opts.mips, a: make(), b: make() };
+    t.swap = () => { [t.a, t.b] = [t.b, t.a]; };
+    return t;
+  }
+  const [back, front, maps] = images.map((img) => texture(0, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img, { mips: true }));
+
+  // Tiling value noise, smoothed, for mist, ripples and the waking edge.
+  const N = 256, bytes = new Uint8Array(N * N * 4);
+  { let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const sum = new Float32Array(N * N);
+    for (const [cells, amp] of [[8, .5], [16, .27], [32, .15], [64, .08]]) {
+      const grid = Float32Array.from({ length: cells * cells }, rnd), ease = (t) => t * t * (3 - 2 * t);
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const gx = x / N * cells, gy = y / N * cells, x0 = gx | 0, y0 = gy | 0, tx = ease(gx - x0), ty = ease(gy - y0);
+        const at = (i, j) => grid[(j % cells) * cells + (i % cells)];
+        sum[y * N + x] += amp * ((at(x0, y0) * (1 - tx) + at(x0 + 1, y0) * tx) * (1 - ty) + (at(x0, y0 + 1) * (1 - tx) + at(x0 + 1, y0 + 1) * tx) * ty);
+      }
+    }
+    sum.forEach((v, i) => { bytes[i * 4] = Math.max(0, Math.min(255, ((v - .5) * 1.5 + .5) * 255)); });
+  }
+  const noise = texture(N, N, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bytes, { wrap: gl.REPEAT, mips: true });
+
+  const vel = target(224, 126), prs = target(224, 126), div = target(224, 126);
+  const dye = target(896, 504, { mips: true }), awake = target(448, 252, { mips: true });
+  const small = Math.min(innerWidth, innerHeight) < 600, SW = 64, SH = small ? 24 : 48;
+  const init = Float32Array.from({ length: SW * SH * 4 }, () => Math.random());
+  const sparks = target(SW, SH, { filter: gl.NEAREST }, gl.RGBA32F, gl.FLOAT, init);
+
+  const quad = gl.createVertexArray(), none = gl.createVertexArray();
+  gl.bindVertexArray(quad);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+  function use(prog, values) {
+    gl.useProgram(prog.p);
+    let unit = 0;
+    for (const [name, v] of Object.entries(values)) {
+      if (!prog.u[name]) continue;
+      const [loc, type] = prog.u[name];
+      if (type === gl.SAMPLER_2D) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, v); gl.uniform1i(loc, unit++); }
+      else if (type === gl.FLOAT) gl.uniform1f(loc, v);
+      else if (type === gl.FLOAT_VEC2) gl.uniform2f(loc, ...v);
+      else gl.uniform4f(loc, ...v);
+    }
+  }
+  function pass(prog, dst, values) {
+    use(prog, values);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, dst.b.fb);
+    gl.viewport(0, 0, dst.w, dst.h);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    dst.swap();
+  }
+  function mip(t) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.a.tex); gl.generateMipmap(gl.TEXTURE_2D); }
+
+  // State
+  const head = [...MOON], last = [...MOON], cam = { c: [.5, .5], z: 1, tilt: [0, 0] };
+  let time = 0, clock = 0, power = 0, landed = false, pointer = null, pointerAt = -99, view = viewSize(1);
+  let scale = Math.min(devicePixelRatio || 1, small ? 1.6 : 1.5);
+  const LAND = 2.3;
+
+  function resize() {
+    canvas.width = Math.max(1, Math.round(innerWidth * scale));
+    canvas.height = Math.max(1, Math.round(innerHeight * scale));
+  }
+  addEventListener("resize", resize); resize();
+  const follow = (e) => { pointer = [e.clientX / innerWidth, e.clientY / innerHeight]; pointerAt = clock; };
+  addEventListener("pointermove", follow); addEventListener("pointerdown", follow);
+  document.addEventListener("pointerleave", () => { pointerAt = -99; });
+
+  function wander(t) { // idle path, looping past all four islands and the plaza
+    return [.51 + .30 * Math.sin(t * .42) + .03 * Math.sin(t * 1.7), .47 + .23 * Math.sin(t * .84 + .35) + .025 * Math.cos(t * 2.1)];
+  }
+  function moveLight(dt) {
+    let goal, rate = 7;
+    if (clock < LAND) {
+      const t = Math.min(1, Math.max(0, (clock - .5) / (LAND - .5))), e = t * t * (3 - 2 * t);
+      head[0] = MOON[0] + (PLAZA[0] - MOON[0]) * e;
+      head[1] = MOON[1] + (PLAZA[1] - MOON[1]) * e - .10 * Math.sin(Math.PI * e) + .05 * Math.sin(e * 9) * (1 - e);
+      power = Math.min(1, clock / .8);
+      return;
+    }
+    if (chosen >= 0 && clock - pointerAt > 1.2) {
+      const [x, y] = PLACES[chosen].look, t = clock * 1.1;
+      goal = [x + .055 * Math.cos(t), y + .06 * Math.sin(t)]; rate = 2.6;
+    } else if (pointer && clock - pointerAt < 4) {
+      goal = [cam.c[0] + (pointer[0] - .5) * view[0], cam.c[1] + (pointer[1] - .5) * view[1]]; rate = 11;
+    } else { goal = wander(clock - LAND); rate = 1.5; }
+    const k = 1 - Math.exp(-dt * rate);
+    head[0] += (goal[0] - head[0]) * k; head[1] += (goal[1] - head[1]) * k;
+  }
+  function splat(dst, from, to, amount, radius) { pass(P.splat, dst, { src: dst.a.tex, from, to, amount, radius }); }
+
+  function simulate(dt) {
+    clock += dt; time += dt;
+    last[0] = head[0]; last[1] = head[1];
+    moveLight(dt);
+    const dx = (head[0] - last[0]) * ASPECT / dt, dy = (head[1] - last[1]) / dt, speed = Math.hypot(dx, dy);
+    const push = Math.min(1, 1.2 / (speed + .001)) * .075, sway = Math.sin(clock * 8) * .55;
+    gl.bindVertexArray(quad); gl.disable(gl.BLEND);
+    const px = [1 / vel.w, 1 / vel.h];
+    splat(vel, last, head, [(dx - dy * sway) * push, (dy + dx * sway) * push, 0, 0], .035);
+    splat(dye, last, head, [power * dt * (3 + Math.min(speed, 1.6) * 20), 0, 0, 0], .0085 + Math.min(speed, 1.5) * .003);
+    if (!landed && clock >= LAND) {
+      landed = true;
+      for (let i = 0; i < 10; i++) {
+        const a = i / 10 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+        const p = [PLAZA[0] + c * .03 / ASPECT, PLAZA[1] + s * .02];
+        splat(vel, p, p, [c * 1.1, s * .8, 0, 0], .022);
+        splat(dye, p, p, [.9, 0, 0, 0], .012);
+      }
+    }
+    pass(P.curl, vel, { vel: vel.a.tex, px, dt });
+    pass(P.divergence, div, { vel: vel.a.tex, px });
+    for (let i = 0; i < 14; i++) pass(P.pressure, prs, { prs: prs.a.tex, div: div.a.tex, px });
+    pass(P.project, vel, { vel: vel.a.tex, prs: prs.a.tex, px });
+    pass(P.advect, vel, { vel: vel.a.tex, src: vel.a.tex, dt, fade: Math.exp(-dt * .75) });
+    pass(P.advect, dye, { vel: vel.a.tex, src: dye.a.tex, dt, fade: Math.exp(-dt * .8) });
+    mip(dye);
+    const wave = landed ? (clock - LAND) * .3 : 0;
+    pass(P.wake, awake, { src: awake.a.tex, dye: dye.a.tex, head, waveAt: PLAZA, dt, wave, power, floorLevel: landed && clock > LAND + 3 ? .17 : 0 });
+    mip(awake);
+    pass(P.sparks, sparks, { src: sparks.a.tex, vel: vel.a.tex, dye: dye.a.tex, head, dt, time, power });
+
+    // Camera: leans towards the light, follows it on narrow screens, closes in on a chosen place
+    const k = 1 - Math.exp(-dt * 1.8), zoom = chosen >= 0 ? 1.42 : 1;
+    cam.z += (zoom - cam.z) * k;
+    view = viewSize(cam.z);
+    const room = view.map((v) => Math.max(0, .5 - v / 2 - .014));
+    let want = [Math.max(-1, Math.min(1, (head[0] - .5) / .34)) * room[0], 0];
+    if (chosen >= 0) want = [PLACES[chosen].look[0] - .5, PLACES[chosen].look[1] - .5];
+    else if (clock < LAND + 1 && innerWidth / innerHeight < 1) want[0] = (PLAZA[0] - .5);
+    for (const i of [0, 1]) {
+      const w = Math.max(-room[i], Math.min(room[i], want[i])) + .5;
+      cam.c[i] += (w - cam.c[i]) * k;
+      cam.tilt[i] += ((head[i] - .5) * [.014, .012][i] - cam.tilt[i]) * k;
+    }
+  }
+  function draw() {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.bindVertexArray(quad); gl.disable(gl.BLEND);
+    use(P.scene, { back, front, maps, noise, dye: dye.a.tex, awake: awake.a.tex, centre: cam.c, view, tilt: cam.tilt, head, time, power });
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindVertexArray(none); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+    use(P.points, { src: sparks.a.tex, awake: awake.a.tex, centre: cam.c, view, shift: [0, 0], size: canvas.height / 420, time });
+    gl.drawArrays(gl.POINTS, 0, SW * SH);
+    placeButtons([cam.c[0] + cam.tilt[0], cam.c[1] + cam.tilt[1]], view);
+  }
+
+  // Lower the resolution when frames run long, so slower machines stay smooth.
+  let before = 0, slow = 0, frames = 0;
+  function frame(now) {
+    const gap = (now - before) / 1000; before = now;
+    simulate(Math.min(1 / 30, Math.max(1 / 240, gap)));
+    draw();
+    if (gap < .25) { slow += gap; frames++; }
+    if (frames === 45) {
+      if (slow / frames > 1 / 42 && scale > .6) { scale = Math.max(.6, scale * .82); resize(); }
+      slow = frames = 0;
+    }
+    if (!window.nightLight.paused) requestAnimationFrame(frame);
+  }
+  // For screenshots and tests: step the scene by an exact amount of time.
+  window.nightLight = {
+    paused: false,
+advance(seconds, path) { for (let t = 0; t < seconds; t += 1 / 30) { if (path) { pointer = path(t / seconds); pointerAt = clock; } simulate(1 / 30); } draw(); },
+  };
+  if (still) { // one calm, fully lit frame
+    window.nightLight.paused = true;
+    clock = LAND - .01; head[0] = PLAZA[0]; head[1] = PLAZA[1];
+    const settle = () => { for (let i = 0; i < 90; i++) simulate(1 / 30); draw(); };
+    settle();
+    addEventListener("resize", draw);
+    for (const el of [...buttons, $("close")]) el.addEventListener("click", () => settle());
+  } else requestAnimationFrame((now) => { before = now; frame(now); });
+}
+}

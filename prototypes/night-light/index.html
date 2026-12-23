@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Zhipan Xu night light</title>
+<meta name="claude:search" content="A personal homepage opening screen set on floating islands at night. A trail of light follows the pointer and wakes lanterns, rivers and buildings as it passes. Four places open short notes on online learning, quant, robotics and fun projects. An animated, illustrated WebGL portfolio hero.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1730">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="world" aria-hidden="true"></canvas>
+<header>
+  <nav aria-label="Main navigation">
+    <a href="https://xzptofu.github.io/portfolio-preview/projects/">Projects</a>
+    <a href="https://xzptofu.github.io/portfolio-preview/publications/">Publications</a>
+    <a href="https://xzptofu.github.io/portfolio-preview/#experience">Experience</a>
+    <a href="https://xzptofu.github.io/portfolio-preview/Zhipan_Xu_CV.pdf">Résumé</a>
+  </nav>
+</header>
+<main>
+  <div class="name">
+    <h1>Zhipan Xu</h1>
+    <p>Graduate student at UC Berkeley. Online learning, safe robotics and quant.</p>
+  </div>
+  <div class="places" id="places"></div>
+  <section class="note" id="note" aria-live="polite" hidden>
+    <button type="button" id="close" aria-label="Close">×</button>
+    <h2 id="note-title"></h2>
+    <p id="note-text"></p>
+    <p id="note-links"></p>
+  </section>
+</main>
+<script src="shaders.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
