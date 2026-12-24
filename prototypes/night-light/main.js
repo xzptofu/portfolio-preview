@@ -1,68 +1,23 @@
 {
-const PLACES = [
-  { name: "Online learning", at: [.215, .345], look: [.26, .27], title: "Online Non-convex Learning in Dynamic Environments",
-    text: "Algorithms that keep adapting while the environment changes, with dynamic and adaptive regret guarantees. NeurIPS 2024, with Lijun Zhang.",
-    links: [["Paper and citation", "https://xzptofu.github.io/portfolio-preview/publications/"], ["PyNOL toolkit", "https://github.com/xzptofu/PyNOL/tree/xzp"]] },
-  { name: "Quant", at: [.715, .36], look: [.74, .24], title: "Reading earnings calls",
-    text: "Designing and training a decision-making head on a frozen ChronoGPT model to predict stock returns after earnings calls. In progress.",
-    links: [["All projects", "https://xzptofu.github.io/portfolio-preview/projects/"]] },
-  { name: "Fun projects", at: [.235, .765], look: [.25, .62], title: "Not My Fault",
-    text: "An Overwatch replay reviewer where Judge Murphy watches a fight from up to five perspectives and returns a verdict with clickable evidence. Cal Hacks 13.0.",
-    links: [["Code", "https://github.com/LuQilin6/OverJudge"], ["Overview", "https://devpost.com/software/not-my-fault"]] },
-  { name: "Robotics", at: [.755, .785], look: [.79, .63], title: "Safe robotic manipulation",
-    text: "At BAIR, I develop safe manipulation policies with reinforcement learning, using a custom MJX-Warp environment. In progress.",
-    links: [["All projects", "https://xzptofu.github.io/portfolio-preview/projects/"]] },
-];
 const ASPECT = 1672 / 941, SIM = 1.2 * ASPECT / 1.4, PLAZA = [.522, .468], MOON = [.897, .065];
-const HEARTS = [[.265, .2], [.73, .21], [.25, .61], [.785, .62]]; // observatory, signal, workshop, greenhouse
 const toSim = ([x, y]) => [(x + .1) / 1.2, (y + .35) / 1.4];
-const $ = (id) => document.getElementById(id);
-const canvas = $("world"), note = $("note");
+const canvas = document.getElementById("world"), { places } = SITE, PUBLICATIONS = 0, PROJECTS = 2;
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let chosen = -1, opener = null;
 
-const buttons = PLACES.map((place, i) => {
-  const el = document.createElement("button");
-  el.type = "button"; el.textContent = place.name; el.setAttribute("aria-pressed", "false");
-  el.addEventListener("click", () => choose(i));
-  $("places").append(el);
-  return el;
-});
-function choose(i) {
-  if (chosen >= 0) buttons[chosen].setAttribute("aria-pressed", "false");
-  chosen = i;
-  document.body.classList.toggle("zoomed", i >= 0);
-  note.hidden = i < 0;
-  if (i < 0) { opener?.focus({ preventScroll: true }); return; }
-  const place = PLACES[i];
-  opener = buttons[i]; opener.setAttribute("aria-pressed", "true");
-  $("note-title").textContent = place.title;
-  $("note-text").textContent = place.text;
-  $("note-links").replaceChildren(...place.links.map(([label, href]) => Object.assign(document.createElement("a"), { textContent: label, href })));
-  $("close").focus({ preventScroll: true });
-}
-$("close").addEventListener("click", () => choose(-1));
-addEventListener("keydown", (e) => { if (e.key === "Escape" && chosen >= 0) choose(-1); });
-
-// Without WebGL2 the page still shows the painted scene and working links.
-function placeButtons(centre, view) {
-  const w = innerWidth, h = innerHeight;
-  buttons.forEach((el, i) => {
-    const [x, y] = PLACES[i].at;
-    el.style.transform = `translate(${((x - centre[0]) / view[0] + .5) * w}px,${((y - centre[1]) / view[1] + .5) * h}px) translate(-50%,-50%)`;
-  });
-}
 function viewSize(zoom) {
   const screen = innerWidth / innerHeight;
   let h = 1.29, w = h * screen / ASPECT;
   if (w > 1.13) { w = 1.13; h = w * ASPECT / screen; }
   return [w / zoom, h / zoom];
 }
+// Without WebGL2 the page still shows the painted scene, and the islands still work.
 function fallback() {
-  document.body.classList.add("landed");
+  document.body.classList.add("landed", "flat");
   document.body.style.backgroundImage = "url(assets/front.webp),url(assets/back.webp)";
   canvas.remove();
-  const lay = () => { const s = innerWidth / innerHeight; placeButtons([.5, .5], s > ASPECT ? [1, ASPECT / s] : [s / ASPECT, 1]); };
+  const size = () => { const s = innerWidth / innerHeight; return s > ASPECT ? [1, ASPECT / s] : [s / ASPECT, 1]; };
+  const lay = () => places.forEach((place) => SITE.put(place.el, ...place.label, [.5, .5], size()));
+  SITE.toWorld = ([x, y]) => { const v = size(); return [.5 + (x - .5) * v[0], .5 + (y - .5) * v[1]]; };
   lay(); addEventListener("resize", lay);
 }
 
@@ -150,7 +105,7 @@ async function start() {
   const sparks = target(SW, SH, { filter: gl.NEAREST }, gl.RGBA32F, gl.FLOAT, init);
 
   const quad = gl.createVertexArray(), none = gl.createVertexArray(), fleet = gl.createVertexArray();
-  const FLEET = small ? 20 : 44, lanterns = new Float32Array(FLEET * 4), lanternBuffer = gl.createBuffer();
+  const FLEET = small ? 20 : 44, lanterns = new Float32Array((FLEET + 12) * 4), lanternBuffer = gl.createBuffer();
   gl.bindVertexArray(fleet);
   gl.bindBuffer(gl.ARRAY_BUFFER, lanternBuffer);
   gl.bufferData(gl.ARRAY_BUFFER, lanterns.byteLength, gl.DYNAMIC_DRAW);
@@ -186,7 +141,7 @@ async function start() {
   const isles = [0, 0, 0, 0], ships = [], rings = Array.from({ length: 4 }, () => ({ at: [0, 0], born: -99, strength: 0 }));
   let ringNext = 0;
   const ring = (at, strength) => { rings[ringNext++ % 4] = { at: [...at], born: clock, strength }; };
-  let time = 0, clock = 0, power = 0, aurora = 0, release = 0, landed = false, pointer = null, pointerAt = -99, view = viewSize(1);
+  let time = 0, clock = 0, power = 0, aurora = 0, release = 0, landed = false, held = false, framed = [.5, .5], pointer = null, pointerAt = -99, view = viewSize(1);
   let ideal = Math.min(2, Math.max(small ? 1 : 1.5, devicePixelRatio || 1)), scale = ideal;
   const LAND = 2.3;
 
@@ -208,11 +163,17 @@ async function start() {
     for (let w = canvas.width >> 1, h = canvas.height >> 1; levels.length < 6 && Math.min(w, h) > 6; w >>= 1, h >>= 1) levels.push(surface(w, h));
   }
   addEventListener("resize", resize); resize();
-  const follow = (e) => { pointer = [e.clientX / innerWidth, e.clientY / innerHeight]; pointerAt = clock; };
+  const toWorld = ([x, y]) => [cam.c[0] + (x - .5) * view[0], cam.c[1] + (y - .5) * view[1]];
+  const follow = (e) => {
+    if (!SITE.isScene(e.target) && !e.target.closest?.("#labels")) { pointerAt = -99; return; }
+    pointer = [e.clientX / innerWidth, e.clientY / innerHeight]; pointerAt = clock;
+  };
+  SITE.toWorld = toWorld;
+  SITE.signal = () => ring([.746, .112], .5);
   addEventListener("pointermove", follow);
   addEventListener("pointerdown", (e) => {
     follow(e);
-    if (landed && e.target === canvas) ring([cam.c[0] + (pointer[0] - .5) * view[0], cam.c[1] + (pointer[1] - .5) * view[1]], .8);
+    if (landed && SITE.isScene(e.target)) ring(toWorld(pointer), .8);
   });
   document.addEventListener("pointerleave", () => { pointerAt = -99; });
 
@@ -220,7 +181,7 @@ async function start() {
     return [.51 + .30 * Math.sin(t * .42) + .03 * Math.sin(t * 1.7), .47 + .23 * Math.sin(t * .84 + .35) + .025 * Math.cos(t * 2.1)];
   }
   function moveLight(dt) {
-    let goal, rate = 7;
+    let rate = 7, goal;
     if (clock < LAND) {
       const t = Math.min(1, Math.max(0, (clock - .5) / (LAND - .5))), e = t * t * (3 - 2 * t);
       head[0] = MOON[0] + (PLAZA[0] - MOON[0]) * e;
@@ -228,12 +189,16 @@ async function start() {
       power = Math.min(1, clock / .8);
       return;
     }
-    if (chosen >= 0 && clock - pointerAt > 1.2) {
-      const [x, y] = PLACES[chosen].look, t = clock * 1.1;
+    const { chosen, beckon, lure } = SITE;
+    if (lure) { goal = lure.now || lure.at; rate = 3.4; }
+    else if (beckon >= 0 && chosen < 0) {
+      const [x, y] = places[beckon].heart, t = clock * 2.2;
+      goal = [x + .025 * Math.cos(t), y + .03 * Math.sin(t)]; rate = 3.4;
+    } else if (chosen >= 0 && clock - pointerAt > 1.2) {
+      const [x, y] = places[chosen].heart, t = clock * 1.1;
       goal = [x + .055 * Math.cos(t), y + .06 * Math.sin(t)]; rate = 2.6;
-    } else if (pointer && clock - pointerAt < 4) {
-      goal = [cam.c[0] + (pointer[0] - .5) * view[0], cam.c[1] + (pointer[1] - .5) * view[1]]; rate = 11;
-    } else { goal = wander(clock - LAND); rate = 1.5; }
+    } else if (pointer && clock - pointerAt < 4) { goal = toWorld(pointer); rate = 11; }
+    else { goal = wander(clock - LAND); rate = 1.5; }
     const k = 1 - Math.exp(-dt * rate);
     head[0] += (goal[0] - head[0]) * k; head[1] += (goal[1] - head[1]) * k;
   }
@@ -273,37 +238,67 @@ async function start() {
     pass(P.sparks, sparks, { src: sparks.a.tex, vel: vel.a.tex, dye: dye.a.tex, head: toSim(head), dt, time, power });
 
     // Each place gathers light while it is near; all four together raise the aurora
-    HEARTS.forEach(([x, y], i) => {
+    isles.forEach((_, i) => {
+      const [x, y] = places[i].heart;
       const d = Math.hypot((head[0] - x) * ASPECT, head[1] - y), swept = landed && clock < LAND + 5.5 && (clock - LAND) * .3 > Math.hypot((PLAZA[0] - x) * ASPECT, PLAZA[1] - y);
-      const near = swept || chosen === i || (landed && d < .24);
+      const near = swept || SITE.chosen === i || (landed && SITE.beckon === i) || (landed && d < .24);
       isles[i] += near ? (1 - isles[i]) * (1 - Math.exp(-dt * .9)) : -isles[i] * (1 - Math.exp(-dt * .11));
     });
     const together = Math.min(1, isles.reduce((a, b) => a * Math.min(1, b * 1.7), 1));
     aurora += (.16 + .95 * together - aurora) * (1 - Math.exp(-dt * .55));
 
-    // Paper lanterns
+    // Paper lanterns drift away. While the projects are open, each one has its own,
+    // held over the workshop with its name; closing lets them go.
+    const showing = SITE.chosen === PROJECTS && landed;
+    if (showing !== held) {
+      held = showing;
+      if (held) SITE.lanterns.forEach((lantern, i) => {
+        if (lantern.ship) ships.splice(ships.indexOf(lantern.ship), 1);
+        ships.push(lantern.ship = { x: .23 + i * .02, y: .68, size: 1.75, age: -i * .22, way: i * 1.9, drift: (i - 1.5) * .003, lantern, bright: 1 });
+      });
+    }
     release -= dt;
     if (isles[2] > .35 && release <= 0 && ships.length < FLEET) {
-      const size = .45 + Math.random() ** 2 * 1.05;
-      ships.push({ x: .20 + Math.random() * .13, y: .66 + Math.random() * .04, size, age: 0, way: Math.random() * 6.3, drift: (Math.random() - .25) * .010 });
-      release = .16 + Math.random() * .34;
+      const size = held ? .3 + Math.random() * .3 : .45 + Math.random() ** 2 * 1.05;
+      ships.push({ x: .20 + Math.random() * .13, y: .66 + Math.random() * .04, size, age: 0, way: Math.random() * 6.3, drift: (Math.random() - .25) * .010, bright: 1 });
+      release = (.16 + Math.random() * .34) * (held ? 5 : 1);
     }
     for (let i = ships.length - 1; i >= 0; i--) {
       const s = ships[i];
       s.age += dt;
+      if (s.lantern && held) {
+        if (s.age < 0) continue;
+        const [x, y] = s.lantern.at, pull = 1 - Math.exp(-dt * 1.5);
+        s.x += (x + Math.sin(clock * .45 + s.way) * .004 - s.x) * pull;
+        s.y += (y + Math.sin(clock * .7 + s.way * 2) * .008 - s.y) * pull;
+        s.bright += ((s.lantern.wanted ? 1 : .22) - s.bright) * (1 - Math.exp(-dt * 4));
+        s.lantern.now = [s.x, s.y];
+        continue;
+      }
+      s.bright += (1 - s.bright) * (1 - Math.exp(-dt * 2));
       s.y -= dt * (.018 + .030 * s.size) * Math.min(1, .25 + s.age * .35);
       s.x += dt * (s.drift * Math.min(1, s.age * .2) + Math.sin(clock * .5 + s.way) * .004);
-      if (s.y < -.42) ships.splice(i, 1);
+      if (s.y < -.42) { ships.splice(i, 1); if (s.lantern) s.lantern.ship = null; }
     }
+    const { star } = SITE;
+    if (star) star.glow += ((SITE.chosen === PUBLICATIONS ? isles[0] * (SITE.lure === star ? 1.5 : 1) : 0) - star.glow) * (1 - Math.exp(-dt * 2.2));
 
-    // Camera: leans towards the light, follows it on narrow screens, closes in on a chosen place
-    const k = 1 - Math.exp(-dt * (clock < LAND + 1 ? 1.25 : 1.8)), zoom = chosen >= 0 ? 1.75 : 1;
+    // Camera: leans towards the light and follows it on narrow screens. For a chosen
+    // place it closes in, centred in the space beside the panel, easing back on long trips.
+    const k = 1 - Math.exp(-dt * (clock < LAND + 1 ? 1.25 : 1.8)), place = places[SITE.chosen], { free } = SITE;
+    let zoom = 1;
+    if (place) {
+      const [w, h] = viewSize(1), far = Math.hypot(cam.c[0] - framed[0], cam.c[1] - framed[1]);
+      zoom = Math.max(1, Math.min(1.85, (free.x1 - free.x0) * w / .40, (free.y1 - free.y0) * h / .5));
+      zoom = 1 + (zoom - 1) * (1 - Math.min(.6, far * 1.2));
+    }
     cam.z += (zoom - cam.z) * k;
     view = viewSize(cam.z);
-    const span = [[-.065, 1.065], [-.32, 1.01]], room = view.map((v, i) => [span[i][0] + v / 2, span[i][1] - v / 2]);
+    const span = [[-.065, 1.065], [-.32, 1.01 + (1 - free.y1) * view[1]]], room = view.map((v, i) => [span[i][0] + v / 2, span[i][1] - v / 2]);
     let want = [.5 + Math.max(-1, Math.min(1, (head[0] - .5) / .34)) * Math.max(0, room[0][1] - .5), 1];
-    if (chosen >= 0) want = [...PLACES[chosen].look];
+    if (place) want = [place.look[0] - ((free.x0 + free.x1) / 2 - .5) * view[0], place.look[1] - ((free.y0 + free.y1) / 2 - .5) * view[1]];
     else if (clock < LAND + 1 && innerWidth / innerHeight < 1) want[0] = PLAZA[0];
+    framed = want;
     for (const i of [0, 1]) {
       const [lo, hi] = room[i], w = lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, want[i]));
       cam.c[i] += (w - cam.c[i]) * k;
@@ -323,13 +318,13 @@ async function start() {
     const camera = { centre: cam.c, view, time };
     onto(hdr);
     gl.bindVertexArray(quad); gl.disable(gl.BLEND);
-    use(P.scene, { ...camera, back, front, maps, noise, dye: dye.a.tex, awake: awake.a.tex, tilt: cam.tilt, head, power, aurora, isles,
+    use(P.scene, { ...camera, back, front, maps, noise, dye: dye.a.tex, awake: awake.a.tex, tilt: cam.tilt, head, power, aurora, isles, mark: SITE.star ? [...SITE.star.at, SITE.star.glow, 0] : [0, 0, 0, 0],
       texel: [view[0] / hdr.w, view[1] / hdr.h], veil: still ? 0 : Math.max(0, 1 - clock / 2.6),
       rings: rings.flatMap((r) => { const age = clock - r.born; return [r.at[0], r.at[1], age * .34, r.strength * Math.exp(-age * 1.15)]; }) });
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.BLEND);
     if (ships.length) {
-      ships.sort((a, b) => a.size - b.size).forEach((s, i) => lanterns.set([s.x - cam.tilt[0] * s.size * 1.6, s.y - cam.tilt[1] * s.size * 1.6, s.size, Math.min(1, s.age * .8) * Math.min(1, (s.y + .42) * 6)], i * 4));
+      ships.sort((a, b) => a.size - b.size).forEach((s, i) => lanterns.set([s.x + cam.tilt[0] * 1.3, s.y + cam.tilt[1] * 1.3, s.size, Math.max(0, Math.min(1, s.age * .8)) * Math.min(1, (s.y + .42) * 6) * s.bright], i * 4));
       gl.bindVertexArray(fleet); gl.bindBuffer(gl.ARRAY_BUFFER, lanternBuffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, lanterns);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       use(P.lanterns, { ...camera, size: canvas.height / view[1] * .085 });
@@ -345,7 +340,18 @@ async function start() {
     for (let i = levels.length - 1; i > 0; i--) post(P.up, levels[i - 1], levels[i]);
     gl.disable(gl.BLEND);
     post(P.grade, null, hdr, { bloom: levels[0].a.tex, time });
-    placeButtons([cam.c[0] + cam.tilt[0], cam.c[1] + cam.tilt[1]], view);
+    // Names ride on what they belong to: islands and lanterns lean with the light, stars against it
+    const near = [cam.c[0] - cam.tilt[0], cam.c[1] - cam.tilt[1]];
+    for (const { el, label } of places) SITE.put(el, ...label, near, view);
+    for (const { el, ship } of SITE.lanterns) {
+      el.style.opacity = held && ship ? Math.max(0, Math.min(1, ship.age - 1.2)) * (ship.bright - .22) / .78 : 0;
+      if (held && ship) SITE.put(el, ship.x, ship.y + .052, near, view, el.inset);
+    }
+    const { star } = SITE;
+    if (star) {
+      star.el.style.opacity = Math.max(0, Math.min(1, star.glow * 1.3 - .3));
+      SITE.put(star.el, star.at[0], star.at[1] + .034, [cam.c[0] + cam.tilt[0] * .35, cam.c[1] + cam.tilt[1] * .35], view);
+    }
   }
 
   // Start with the light pictures, then swap in detailed ones as they arrive.
@@ -387,15 +393,24 @@ async function start() {
   // For screenshots and tests: step the scene by an exact amount of time.
   window.nightLight = {
     paused: false,
-advance(seconds, path, skipDraw) { for (let t = 0; t < seconds; t += 1 / 30) { if (path) { pointer = path(t / seconds); pointerAt = clock; } simulate(1 / 30); } if (!skipDraw) draw(); },
+    advance(seconds, path, skipDraw) {
+      for (let t = 0; t < seconds; t += 1 / 30) {
+        if (path) { pointer = path(t / seconds); pointerAt = clock; }
+        simulate(1 / 30);
+      }
+      if (!skipDraw) draw();
+    },
   };
+  if (SITE.chosen >= 0) { // arriving at a section: skip the opening flight
+    clock = LAND - .01; head[0] = PLAZA[0]; head[1] = PLAZA[1]; cam.c = [.5, .45]; cam.z = 1;
+  }
   if (still) { // one calm, fully lit frame
     window.nightLight.paused = true;
     clock = LAND - .01; head[0] = PLAZA[0]; head[1] = PLAZA[1];
     const settle = () => { for (let i = 0; i < 90; i++) simulate(1 / 30); draw(); };
     settle();
     addEventListener("resize", draw);
-    for (const el of [...buttons, $("close")]) el.addEventListener("click", () => settle());
+    SITE.changed = settle;
   } else requestAnimationFrame((now) => { before = now; frame(now); });
 }
 }

@@ -136,6 +136,7 @@ const float ASPECT = 1672./941.;
 uniform sampler2D back, front, maps, dye, awake, noise;
 uniform vec2 centre, view, tilt, head, texel; uniform float time, power, aurora, veil;
 uniform vec4 isles; // how awake: observatory, signal, workshop, greenhouse
+uniform vec4 mark; // the named star: xy, brightness
 uniform vec4 rings[4]; // light rings: xy, radius, strength
 const vec2 K = vec2(ASPECT,1.);
 vec2 S(vec2 p){ return (p+vec2(.1,.35))/vec2(1.2,1.4); }
@@ -231,7 +232,7 @@ void main(){
     c += vec3(.62,.80,1.)*beam*isles.x*.62;
     vec2 k = pb*K; float grow = isles.x*8.5, line = 0., dots = 0.;
     vec2 st[8]; st[0]=vec2(.06,-.10); st[1]=vec2(.13,-.165); st[2]=vec2(.205,-.125); st[3]=vec2(.265,-.20);
-    st[4]=vec2(.245,-.055); st[5]=vec2(.165,-.035); st[6]=vec2(.205,-.125); st[7]=vec2(.335,-.165);
+    st[4]=vec2(.245,-.055); st[5]=vec2(.165,-.035); st[6]=vec2(.205,-.125); st[7]=vec2(.308,-.150);
     for(int i=0;i<7;i++){
       vec2 A = st[i]*K, B = st[i+1]*K; if(i==6) A = st[3]*K;
       float g = clamp(grow-float(i),0.,1.);
@@ -240,6 +241,11 @@ void main(){
     }
     float de = length(k-st[7]*K); dots += clamp(grow-7.,0.,1.)*(exp(-de*de*60000.)*1.6+exp(-de*de*3500.)*.20);
     c += (vec3(.55,.75,1.)*line*.42+vec3(.85,.93,1.)*dots)*smoothstep(0.,.25,isles.x);
+  }
+  if(mark.z>.01){
+    vec2 d = (pb-mark.xy)*K; float r = dot(d,d), tw = .85+.15*sin(time*1.7);
+    vec2 arm = exp(-abs(d)*46.)*exp(-d.yx*d.yx*260000.);
+    c += vec3(.80,.90,1.)*(exp(-r*26000.)*2.6+(arm.x+arm.y)*.9*tw+exp(-r*900.)*.22)*mark.z;
   }
   // Signal station: rings leaving the dish
   if(isles.y>.01){
