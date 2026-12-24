@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Zhipan Xu night light</title>
-<meta name="claude:search" content="A personal homepage set on floating islands at night, where each island is a section of the site: an observatory for publications, a workshop for projects, a greenhouse for experience, a signal station for contact, and a central plaza for the about text. Choosing one flies the camera there and opens a panel. A trail of light follows the pointer and wakes the islands; waking all four raises an aurora. An animated, illustrated WebGL portfolio.">
+<meta name="claude:search" content="A personal homepage set on floating islands at night, where each island is a section of the site: an observatory for research, a workshop for projects, a greenhouse for experience, a signal station for contact, and a central plaza for the about text and education. Choosing one flies the camera there and opens a panel; a link at its foot leads on to the next. A trail of light follows the pointer and wakes the islands; waking all four raises an aurora. An animated, illustrated WebGL portfolio.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b1730">
 <link rel="stylesheet" href="style.css">
@@ -15,7 +15,7 @@
   <a class="brand" href="#">Zhipan Xu</a>
   <nav aria-label="Main">
     <a href="#about">About</a>
-    <a href="#publications">Publications</a>
+    <a href="#research">Research</a>
     <a href="#projects">Projects</a>
     <a href="#experience">Experience</a>
     <a href="#contact">Contact</a>
@@ -26,60 +26,71 @@
 <main>
   <div class="name">
     <h1>Zhipan Xu</h1>
-    <p>Graduate student at UC Berkeley. Online learning, safe robotics and quant.</p>
+    <p>Graduate student at UC Berkeley.<br>My research focuses on learning in dynamic environments.</p>
+    <p class="proof">NeurIPS 2024 · BAIR · EvoQuant</p>
   </div>
 
-  <section class="panel right" id="about" aria-labelledby="about-title">
+  <section class="panel right" id="about" data-note="UC Berkeley · Nanjing University" aria-labelledby="about-title">
     <a class="close" href="#" aria-label="Close">×</a>
     <h2 id="about-title" tabindex="-1">About</h2>
     <img class="portrait" src="assets/profile.jpg" width="112" height="112" alt="Zhipan Xu">
     <p>I am a graduate student in <a href="https://eecs.berkeley.edu/">Electrical Engineering and Computer Sciences</a> at <a href="https://www.berkeley.edu/">UC Berkeley</a>.</p>
     <p>Previously, I received my B.S. from the <a href="https://cs.nju.edu.cn/">School of Computer Science</a>, <a href="https://www.nju.edu.cn/">Nanjing University</a>, where I was very fortunate to be advised by <a href="https://ai.nju.edu.cn/zlj/index.htm">Prof. Lijun Zhang</a> in the <a href="https://www.lamda.nju.edu.cn/CH.MainPage.ashx">LAMDA</a> Group, led by <a href="https://cs.nju.edu.cn/zhouzh/index.htm">Prof. Zhi-Hua Zhou</a>.</p>
+    <h2 class="second">Education</h2>
+    <article>
+      <h3>University of California, Berkeley</h3>
+      <p class="meta">MEng, Electrical Engineering &amp; Computer Sciences<br><span>Aug 2026 — May 2027</span> · Fung Excellence Award</p>
+    </article>
+    <article>
+      <h3>Nanjing University</h3>
+      <p class="meta">BS, Computer Science and Technology<br><span>Sep 2021 — Jun 2025</span> · First-Class Scholarship</p>
+    </article>
+    <p class="next"><a href="#research">Next: Research</a></p>
   </section>
 
-  <section class="panel right" id="publications" aria-labelledby="publications-title">
+  <section class="panel right" id="research" data-note="NeurIPS 2024 · BAIR" aria-labelledby="research-title">
     <a class="close" href="#" aria-label="Close">×</a>
-    <h2 id="publications-title" tabindex="-1">Publications</h2>
-    <article data-star="NeurIPS 2024">
-      <h3>Online Non-convex Learning in Dynamic Environments</h3>
-      <p class="meta">Zhipan Xu and Lijun Zhang · NeurIPS 2024</p>
+    <h2 id="research-title" tabindex="-1">Research</h2>
+    <details name="research" id="online-learning" data-star="NeurIPS 2024" open>
+      <summary><h3>Online Non-convex Learning in Dynamic Environments</h3><span class="meta">Zhipan Xu and Lijun Zhang · NeurIPS 2024</span></summary>
       <p>Expert and meta-algorithm frameworks for online learning with non-convex losses in dynamic environments, with dynamic and adaptive regret guarantees.</p>
       <p class="links"><a href="https://proceedings.neurips.cc/paper_files/paper/2024/hash/5d1233f819202ade06023346df80a6d2-Abstract-Conference.html">Paper</a> <a href="https://proceedings.neurips.cc/paper_files/paper/2024/file/5d1233f819202ade06023346df80a6d2-Paper-Conference.pdf">PDF</a> <a href="https://xzptofu.github.io/portfolio-preview/publications/#online-learning">Details and citation</a></p>
-    </article>
-    <p class="more"><a href="https://scholar.google.com/citations?user=6wIFtiEAAAAJ">Google Scholar</a></p>
-  </section>
-
-  <section class="panel right" id="projects" aria-labelledby="projects-title">
-    <a class="close" href="#" aria-label="Close">×</a>
-    <h2 id="projects-title" tabindex="-1">Projects</h2>
-    <details name="project" data-lantern="Safe manipulation" open>
-      <summary><h3>Safe robotic manipulation</h3><span class="meta">Robotics · In progress</span></summary>
+    </details>
+    <details name="research" id="safe-manipulation" data-star="Safe manipulation">
+      <summary><h3>Safe robotic manipulation</h3><span class="meta">BAIR · In progress</span></summary>
       <p>At BAIR, I develop safe robotic manipulation policies with reinforcement learning, using a custom MJX-Warp environment for PPO training and diffusion-policy fine-tuning.</p>
     </details>
-    <details name="project" data-lantern="Earnings calls">
-      <summary><h3>Large Language Models for Post-Earnings-Call Stock Return Prediction</h3><span class="meta">Quant · In progress</span></summary>
-      <p>Designing and training a decision-making head on a frozen ChronoGPT model to predict post-earnings-call stock returns.</p>
-    </details>
-    <details name="project" data-lantern="PyNOL">
-      <summary><h3>PyNOL</h3><span class="meta">Online learning · Open-source Python</span></summary>
+    <details name="research" id="pynol" data-star="PyNOL">
+      <summary><h3>PyNOL</h3><span class="meta">Open-source research software · Python</span></summary>
       <p>Extended PyNOL with FTPL and Adapt-ML-Prod algorithms and online-to-batch evaluation, then packaged the toolkit for PyPI.</p>
       <p class="links"><a href="https://github.com/xzptofu/PyNOL/tree/xzp">Contributions</a> <a href="https://pypi.org/project/pynol-xzp/">PyPI package</a></p>
     </details>
-    <details name="project" data-lantern="Not My Fault">
-      <summary><h3>Not My Fault</h3><span class="meta">Fun · Cal Hacks 13.0, collaborative prototype</span></summary>
+    <p class="more"><a href="https://scholar.google.com/citations?user=6wIFtiEAAAAJ">Google Scholar</a></p>
+    <p class="next"><a href="#projects">Next: Projects</a></p>
+  </section>
+
+  <section class="panel right" id="projects" data-note="Earnings calls · Overwatch replays" aria-labelledby="projects-title">
+    <a class="close" href="#" aria-label="Close">×</a>
+    <h2 id="projects-title" tabindex="-1">Projects</h2>
+    <details name="project" id="earnings-calls" data-lantern="Earnings calls" open>
+      <summary><h3>Large Language Models for Post-Earnings-Call Stock Return Prediction</h3><span class="meta">Quant · In progress</span></summary>
+      <p>Designing and training a decision-making head on a frozen ChronoGPT model to predict post-earnings-call stock returns.</p>
+    </details>
+    <details name="project" id="not-my-fault" data-lantern="Not My Fault">
+      <summary><h3>Not My Fault</h3><span class="meta">Cal Hacks 13.0 · Collaborative prototype</span></summary>
       <p>Judge Murphy reviews Overwatch replays; I worked on reconstruction, judgment, and evidence auditing.</p>
       <p class="links"><a href="https://github.com/LuQilin6/OverJudge">GitHub</a> <a href="https://devpost.com/software/not-my-fault">Overview</a></p>
     </details>
-    <p class="more"><a href="https://xzptofu.github.io/portfolio-preview/projects/">All projects in detail</a></p>
+    <p class="next"><a href="#experience">Next: Experience</a></p>
   </section>
 
-  <section class="panel left" id="experience" aria-labelledby="experience-title">
+  <section class="panel left" id="experience" data-note="EvoQuant · X-Square · BAIR" aria-labelledby="experience-title">
     <a class="close" href="#" aria-label="Close">×</a>
     <h2 id="experience-title" tabindex="-1">Experience</h2>
     <article>
       <h3>Berkeley Artificial Intelligence Research (BAIR)</h3>
       <p class="meta">Graduate Student Researcher · <span>Aug 2026 — Present</span></p>
-      <p>Developing safe robotic manipulation policies using reinforcement learning and a custom MJX-Warp environment.</p>
+      <p><a href="#safe-manipulation">Safe robotic manipulation</a></p>
     </article>
     <article>
       <h3>EvoQuant Technology</h3>
@@ -94,23 +105,12 @@
     <article>
       <h3>LAMDA Group, Nanjing University</h3>
       <p class="meta">Undergraduate Researcher · <span>Jul 2023 — Mar 2024</span></p>
-      <p>Developed algorithms for online non-convex learning in dynamic environments.</p>
+      <p><a href="#online-learning">Online non-convex learning, NeurIPS 2024</a></p>
     </article>
-    <h2 class="second">Education</h2>
-    <article>
-      <h3>University of California, Berkeley</h3>
-      <p class="meta">MEng, Electrical Engineering &amp; Computer Sciences · <span>Aug 2026 — May 2027</span></p>
-      <p>Fung Excellence Award</p>
-    </article>
-    <article>
-      <h3>Nanjing University</h3>
-      <p class="meta">BS, Computer Science and Technology · <span>Sep 2021 — Jun 2025</span></p>
-      <p>First-Class Scholarship</p>
-    </article>
-    <p class="more"><a href="https://xzptofu.github.io/portfolio-preview/Zhipan_Xu_CV.pdf">Résumé (PDF)</a></p>
+    <p class="next"><a href="#contact">Next: Contact</a></p>
   </section>
 
-  <section class="panel left" id="contact" aria-labelledby="contact-title">
+  <section class="panel left" id="contact" data-note="Email · Scholar · GitHub" aria-labelledby="contact-title">
     <a class="close" href="#" aria-label="Close">×</a>
     <h2 id="contact-title" tabindex="-1">Contact</h2>
     <ul>

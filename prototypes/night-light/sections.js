@@ -7,7 +7,7 @@ const SITE = (() => {
   // frames; reach: half-size of the clickable area. The first four follow the order
   // of `isles` in the scene shader.
   const places = [
-    { id: "publications", label: [.215, .345], heart: [.265, .2], look: [.255, .07], reach: [.17, .2] },
+    { id: "research", label: [.215, .345], heart: [.265, .2], look: [.255, .07], reach: [.17, .2] },
     { id: "contact", label: [.715, .36], heart: [.73, .21], look: [.755, .19], reach: [.17, .2] },
     { id: "projects", label: [.235, .765], heart: [.25, .61], look: [.25, .615], reach: [.17, .2] },
     { id: "experience", label: [.755, .785], heart: [.785, .62], look: [.79, .63], reach: [.17, .2] },
@@ -16,9 +16,9 @@ const SITE = (() => {
   const root = document.documentElement, all = (q, from = document) => [...from.querySelectorAll(q)];
   root.classList.add("js");
   const site = {
-    places, chosen: -1, beckon: -1, lure: null,
+    places, chosen: -1, beckon: -1,
     free: { x0: 0, x1: 1, y0: 0, y1: 1 }, // the part of the window the panel leaves open
-    star: null, lanterns: [], lit: null, pointed: null, changed() {}, signal() {}, toWorld: null,
+    stars: [], lanterns: [], lit: {}, pointed: null, changed() {}, signal() {}, toWorld: null,
   };
   const labels = document.getElementById("labels");
   const label = (tag, text, kind) => { const el = document.createElement(tag); el.textContent = text; el.className = kind; labels.append(el); return el; };
@@ -27,6 +27,8 @@ const SITE = (() => {
     place.panel = document.getElementById(place.id);
     place.link = document.querySelector(`nav a[href="#${place.id}"]`);
     place.el = label("a", place.link.textContent, "place"); // always the same name as the navigation
+    const note = document.createElement("small");
+    note.textContent = place.panel.dataset.note; place.el.append(note);
     place.el.href = `#${place.id}`; place.el.tabIndex = -1;
     const call = () => { site.beckon = i; mark(i); }, rest = () => { if (site.beckon === i) site.beckon = -1; mark(-1); };
     place.link.addEventListener("pointerenter", call); place.link.addEventListener("focus", call);
@@ -34,30 +36,25 @@ const SITE = (() => {
   }
   function mark(i) { places.forEach((place, j) => place.el.classList.toggle("hot", i === j)); }
 
-  // A paper is a star in the constellation; a project is a lantern over the workshop.
-  const lure = (item, target) => {
-    item.addEventListener("pointerenter", () => { site.lure = target; });
-    item.addEventListener("pointerleave", () => { if (site.lure === target) site.lure = null; });
-  };
-  for (const item of all("[data-star]")) {
-    site.star = { at: [.205, -.125], el: label("span", item.dataset.star, "mark"), glow: 0 };
-    lure(item, site.star);
-  }
-  // The lanterns hang in one shallow arc, left to right in the order of the list. Only the
-  // open project, or the one being pointed at, is bright and named.
-  const items = all("[data-lantern]"), middle = (items.length - 1) / 2;
-  for (const [i, item] of items.entries()) {
-    const t = middle ? (i - middle) / middle : 0;
-    const lantern = { at: [.25 + .135 * t, .435 + .03 * t * t], el: label("span", item.dataset.lantern, "mark"), item };
-    site.lanterns.push(lantern);
-    item.addEventListener("pointerenter", () => { site.pointed = lantern; });
-    item.addEventListener("pointerleave", () => { if (site.pointed === lantern) site.pointed = null; });
-    item.addEventListener("toggle", () => {
-      if (item.open) site.lit = lantern; else if (site.lit === lantern) site.lit = null;
-      measure(); site.changed();
+  // Research items are stars in the constellation, projects are lanterns over the workshop,
+  // both left to right in the order of the list. Only the open one, or the one being
+  // pointed at, is bright and named.
+  function beacons(kind, attribute, spot) {
+    const items = all(`[data-${attribute}]`);
+    site[kind] = items.map((item, i) => {
+      const beacon = { at: spot(i, items.length), el: label("span", item.dataset[attribute], "mark"), item, glow: 0 };
+      item.addEventListener("pointerenter", () => { site.pointed = beacon; });
+      item.addEventListener("pointerleave", () => { if (site.pointed === beacon) site.pointed = null; });
+      item.addEventListener("toggle", () => {
+        if (item.open) site.lit[kind] = beacon; else if (site.lit[kind] === beacon) site.lit[kind] = null;
+        measure(); site.changed();
+      });
+      if (item.open) site.lit[kind] = beacon;
+      return beacon;
     });
-    if (item.open) site.lit = lantern;
   }
+  beacons("stars", "star", (i) => [[.13, -.165], [.205, -.125], [.308, -.15], [.265, -.20]][i % 4]);
+  beacons("lanterns", "lantern", (i, n) => { const t = n > 1 ? i / (n - 1) * 2 - 1 : 0; return [.25 + Math.min(.135, .035 * n) * t, .42 + .012 * n * t * t / 2]; });
 
   function measure() {
     const free = site.free = { x0: 0, x1: 1, y0: 0, y1: 1 };
@@ -69,43 +66,54 @@ const SITE = (() => {
       if (panel.classList.contains("right")) free.x1 = panel.offsetLeft / w; else free.x0 = (panel.offsetLeft + panel.offsetWidth) / w;
     }
   }
-  function show(i, { focus = true } = {}) {
+  function show(i, { item = null, focus = true } = {}) {
     const before = site.chosen;
-    if (i === before) return;
-    if (before >= 0) { places[before].panel.classList.remove("open"); places[before].link.removeAttribute("aria-current"); }
-    site.chosen = i; site.beckon = -1; site.lure = site.pointed = null; mark(-1);
-    document.body.classList.toggle("zoomed", i >= 0);
-    if (i >= 0) {
-      const { panel, link } = places[i];
-      panel.classList.add("open"); panel.scrollTop = 0;
-      link.setAttribute("aria-current", "true");
-      if (focus) panel.querySelector("h2").focus({ preventScroll: true });
-    } else if (focus) { places[before].link.focus({ preventScroll: true }); site.beckon = -1; mark(-1); }
+    if (i !== before) {
+      if (before >= 0) { places[before].panel.classList.remove("open"); places[before].link.removeAttribute("aria-current"); }
+      site.chosen = i; site.beckon = -1; site.pointed = null; mark(-1);
+      document.body.classList.toggle("zoomed", i >= 0);
+      if (i >= 0) {
+        const { panel, link } = places[i];
+        panel.classList.add("open"); panel.scrollTop = 0;
+        link.setAttribute("aria-current", "true");
+        if (focus && !item) panel.querySelector("h2").focus({ preventScroll: true });
+      } else if (focus) { places[before].link.focus({ preventScroll: true }); site.beckon = -1; mark(-1); }
+    }
+    if (item) {
+      item.open = true;
+      item.scrollIntoView({ block: "nearest" });
+      if (focus) item.querySelector("summary").focus({ preventScroll: true });
+    }
     measure(); site.changed();
   }
-  const find = (hash) => places.findIndex((place) => `#${place.id}` === hash);
-  function go(i) {
-    if (i === site.chosen) return;
-    try { history.pushState(null, "", i < 0 ? location.pathname + location.search : `#${places[i].id}`); } catch { /* the page may not own its address */ }
-    show(i);
+  // An address names a section, or one item inside it.
+  function find(hash) {
+    const id = hash === "#publications" ? "research" : hash.slice(1), el = id && document.getElementById(id), panel = el && el.closest(".panel");
+    return [places.findIndex((place) => place.panel === panel), { item: el && el !== panel ? el : null }];
+  }
+  function go(hash) {
+    const [i, { item }] = find(hash);
+    if (i === site.chosen && !item) return;
+    try { history.pushState(null, "", i < 0 ? location.pathname + location.search : hash); } catch { /* the page may not own its address */ }
+    show(i, { item });
   }
   document.addEventListener("click", (e) => {
     const link = e.target.closest?.('a[href^="#"]');
     if (!link || e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
-    go(find(link.getAttribute("href")));
+    go(link.getAttribute("href"));
   });
-  addEventListener("keydown", (e) => { if (e.key === "Escape") go(-1); });
-  for (const type of ["popstate", "hashchange"]) addEventListener(type, () => show(find(location.hash)));
-  const size = () => { for (const { el } of site.lanterns) el.inset = el.offsetWidth / 2 + 8; };
+  addEventListener("keydown", (e) => { if (e.key === "Escape") go("#"); });
+  for (const type of ["popstate", "hashchange"]) addEventListener(type, () => show(...find(location.hash)));
+  const size = () => { for (const { el } of [...site.stars, ...site.lanterns]) el.inset = el.offsetWidth / 2 + 8; };
   addEventListener("resize", () => { measure(); size(); });
   size(); document.fonts?.ready.then(size);
   for (const link of all("#contact li a")) link.addEventListener("pointerenter", () => site.signal());
 
-  function lanternUnder(e) {
-    if (site.chosen < 0 || places[site.chosen].id !== "projects") return null;
+  function beaconUnder(e) {
+    const id = places[site.chosen]?.id, list = id === "projects" ? site.lanterns : id === "research" ? site.stars : [];
     const [x, y] = site.toWorld([e.clientX / innerWidth, e.clientY / innerHeight]);
-    return site.lanterns.find(({ now }) => now && Math.hypot((x - now[0]) / .032, (y - now[1]) / .05) < 1) || null;
+    return list.find(({ now, at }) => { const [u, v] = now || at; return Math.hypot((x - u) / .032, (y - v) / .05) < 1; }) || null;
   }
   // The islands themselves can be clicked, and a click on open sky goes back.
   function under(e) {
@@ -120,16 +128,15 @@ const SITE = (() => {
   const isScene = (el) => el === document.body || el === root || el.id === "world";
   addEventListener("click", (e) => {
     if (!isScene(e.target) || !site.toWorld || !document.body.classList.contains("landed")) return;
-    const lantern = lanternUnder(e);
-    if (!lantern) { go(under(e)); return; }
-    lantern.item.open = true;
-    lantern.item.scrollIntoView({ block: "nearest" });
+    const beacon = beaconUnder(e), i = under(e);
+    if (beacon) { beacon.item.open = true; beacon.item.scrollIntoView({ block: "nearest" }); }
+    else go(i < 0 ? "#" : `#${places[i].id}`);
   });
   addEventListener("pointermove", (e) => {
     if (e.pointerType === "touch" || !site.toWorld || !isScene(e.target)) return;
-    const i = under(e), lantern = lanternUnder(e);
-    site.pointed = lantern;
-    document.body.classList.toggle("over", !!lantern || (i >= 0 && i !== site.chosen));
+    const i = under(e), beacon = beaconUnder(e);
+    site.pointed = beacon;
+    document.body.classList.toggle("over", !!beacon || (i >= 0 && i !== site.chosen));
     if (site.chosen < 0) mark(i);
   });
 
@@ -138,6 +145,6 @@ const SITE = (() => {
     el.style.transform = `translate(${inset ? Math.max(inset, Math.min(innerWidth - inset, left)) : left}px,${((y - centre[1]) / view[1] + .5) * innerHeight}px) translate(-50%,-50%)`;
   };
   site.isScene = isScene;
-  show(find(location.hash), { focus: false });
+  { const [i, { item }] = find(location.hash); if (i >= 0) show(i, { item, focus: false }); }
   return site;
 })();

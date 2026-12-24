@@ -1,7 +1,7 @@
 {
 const ASPECT = 1672 / 941, SIM = 1.2 * ASPECT / 1.4, PLAZA = [.522, .468], MOON = [.897, .065];
 const toSim = ([x, y]) => [(x + .1) / 1.2, (y + .35) / 1.4];
-const canvas = document.getElementById("world"), { places } = SITE, PUBLICATIONS = 0, PROJECTS = 2;
+const canvas = document.getElementById("world"), { places } = SITE, RESEARCH = 0, PROJECTS = 2;
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function viewSize(zoom) {
@@ -202,9 +202,8 @@ async function start() {
       power = Math.min(1, clock / .8);
       return;
     }
-    const { chosen, beckon, lure } = SITE;
-    if (lure) { goal = lure.now || lure.at; rate = 3.4; }
-    else if (beckon >= 0 && chosen < 0) {
+    const { chosen, beckon } = SITE;
+    if (beckon >= 0 && chosen < 0) {
       const [x, y] = places[beckon].heart, t = clock * 2.2;
       goal = [x + .025 * Math.cos(t), y + .03 * Math.sin(t)]; rate = 3.4;
     } else if (chosen >= 0 && clock - pointerAt > 1.2) {
@@ -284,7 +283,7 @@ async function start() {
         const [x, y] = s.lantern.at, pull = 1 - Math.exp(-dt * 1.5);
         s.x += (x + Math.sin(clock * .45 + s.way) * .004 - s.x) * pull;
         s.y += (y + Math.sin(clock * .7 + s.way * 2) * .008 - s.y) * pull;
-        const chosen = s.lantern === (SITE.pointed || SITE.lit), quick = 1 - Math.exp(-dt * 5);
+        const chosen = s.lantern === (SITE.pointed || SITE.lit.lanterns), quick = 1 - Math.exp(-dt * 5);
         s.bright += ((chosen ? 1.1 : .42) - s.bright) * quick;
         s.size += ((chosen ? 1.75 : 1.35) - s.size) * quick;
         s.lantern.now = [s.x, s.y];
@@ -301,8 +300,10 @@ async function start() {
     if (spot) for (const i of [0, 1]) focus[i] += (spot.heart[i] - focus[i]) * (focus[2] < .02 ? 1 : 1 - Math.exp(-dt * 2.4));
     if (spot) focus[3] += ((spot.id === "about" ? .6 : 1) - focus[3]) * (1 - Math.exp(-dt * 2.4));
     focus[2] += ((spot ? 1 : 0) - focus[2]) * (1 - Math.exp(-dt * 2));
-    const { star } = SITE;
-    if (star) star.glow += ((SITE.chosen === PUBLICATIONS ? isles[0] * (SITE.lure === star ? 1.5 : 1) : 0) - star.glow) * (1 - Math.exp(-dt * 2.2));
+    for (const star of SITE.stars) {
+      const shine = SITE.chosen === RESEARCH ? isles[0] * (star === (SITE.pointed || SITE.lit.stars) ? 1.1 : .3) : 0;
+      star.glow += (shine - star.glow) * (1 - Math.exp(-dt * 3));
+    }
 
     // Camera: leans towards the light and follows it on narrow screens. For a chosen
     // place it closes in, centred in the space beside the panel, easing back on long trips.
@@ -338,7 +339,7 @@ async function start() {
   function draw() {
     const camera = { centre: cam.c, view, time };
     const scene = { ...camera, back, front, maps, noise, cloudy: cloudy.a.tex, dye: dye.a.tex, awake: awake.a.tex, tilt: cam.tilt, head, power, aurora, isles, focus,
-      mark: SITE.star ? [...SITE.star.at, SITE.star.glow, 0] : [0, 0, 0, 0],
+      marks: [0, 1, 2, 3].flatMap((i) => { const star = SITE.stars[i]; return star ? [...star.at, star.glow, 0] : [0, 0, 0, 0]; }),
       texel: [view[0] / hdr.w, view[1] / hdr.h], veil: still ? 0 : Math.max(0, 1 - clock / 2.6),
       rings: rings.flatMap((r) => { const age = clock - r.born; return [r.at[0], r.at[1], age * .34, r.strength * Math.exp(-age * 1.15)]; }) };
     gl.bindVertexArray(quad); gl.disable(gl.BLEND);
@@ -371,10 +372,10 @@ async function start() {
       el.style.opacity = held && ship ? Math.max(0, Math.min(1, ship.age - 1.2)) * Math.max(0, ship.bright * 2.5 - 1.5) : 0;
       if (held && ship) SITE.put(el, ship.x, ship.y + .052, near, view, el.inset);
     }
-    const { star } = SITE;
-    if (star) {
-      star.el.style.opacity = Math.max(0, Math.min(1, star.glow * 1.3 - .3));
-      SITE.put(star.el, star.at[0], star.at[1] + .034, [cam.c[0] + cam.tilt[0] * .35, cam.c[1] + cam.tilt[1] * .35], view);
+    const far = [cam.c[0] + cam.tilt[0] * .35, cam.c[1] + cam.tilt[1] * .35];
+    for (const { el, at, glow } of SITE.stars) {
+      el.style.opacity = Math.max(0, Math.min(1, glow * 1.7 - .7));
+      if (glow > .3) SITE.put(el, at[0], at[1] + .034, far, view, el.inset);
     }
   }
 
