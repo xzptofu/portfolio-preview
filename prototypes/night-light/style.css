@@ -8,17 +8,19 @@ a{color:inherit;text-underline-offset:4px;text-decoration-thickness:1px}
 #world{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 header,main{pointer-events:none}
 header a,main button,main .note{pointer-events:auto}
-header{position:fixed;z-index:3;inset:0 0 auto;padding:10px max(16px,2.4vw);background:linear-gradient(#07102499,#07102400)}
+header{position:fixed;z-index:1;inset:0 0 auto;padding:10px max(16px,2.4vw);background:linear-gradient(#07102499,#07102400)}
 nav{display:flex;justify-content:flex-end;gap:4px 26px;flex-wrap:wrap}
 nav a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
 nav a:hover{text-decoration:underline}
-.name{position:fixed;z-index:1;top:9vh;left:52.3%;width:min(270px,70vw);transform:translateX(-50%);text-align:center;text-shadow:0 1px 18px #071024,0 0 3px #071024;transition:opacity .6s}
+.name{position:fixed;z-index:2;top:max(20px,3.4vh);left:46.5%;width:min(420px,90vw);transform:translateX(-50%);text-align:center;text-shadow:0 1px 18px #071024,0 0 3px #071024;transition:opacity .6s}
 h1{margin:0;font-size:clamp(46px,5.4vw,84px);font-weight:380;line-height:.95;letter-spacing:-.035em}
-.name p{margin:16px auto 0;max-width:25ch;line-height:1.35;text-wrap:balance}
+.name p{margin:12px auto 0;max-width:36ch;line-height:1.35;text-wrap:balance}
 .zoomed .name{opacity:0}
 .places button{position:fixed;z-index:2;left:0;top:0;min-height:44px;padding:6px 14px;border:0;background:none;color:var(--ink);font:inherit;font-size:21px;font-weight:500;line-height:1.15;cursor:pointer;text-shadow:0 0 4px #050b1a,0 1px 12px #050b1a,0 0 22px #050b1a;transition:opacity .6s}
 .places button::after{content:"";display:block;height:1px;margin-top:4px;background:currentColor;transform:scaleX(0);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
 .places button:hover::after,.places button[aria-pressed=true]::after{transform:scaleX(1)}
+body:not(.landed) .places{opacity:0}
+.places{transition:opacity 1.2s}
 .zoomed .places button{opacity:0;pointer-events:none}
 .note{position:fixed;z-index:4;left:max(16px,4vw);bottom:max(16px,5vh);width:min(430px,calc(100vw - 32px));padding:22px 26px 20px;border-radius:6px;background:#0a1630e8}
 .note[hidden]{display:none}
@@ -27,6 +29,7 @@ h1{margin:0;font-size:clamp(46px,5.4vw,84px);font-weight:380;line-height:.95;let
 #note-links{display:flex;flex-wrap:wrap;gap:0 20px;margin:0}
 #note-links a{display:inline-flex;align-items:center;min-height:44px}
 #close{position:absolute;right:8px;top:8px;width:44px;height:44px;border:0;background:none;color:inherit;font:300 30px/1 Newsreader,serif;cursor:pointer}
+@media(min-width:761px) and (max-width:1060px){.name{left:28%}h1{font-size:50px}}
 @media(max-width:760px){
   nav{justify-content:center;gap:0 18px}nav a{font-size:16px}
   .name{top:78px;left:50%}
