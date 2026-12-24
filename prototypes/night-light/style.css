@@ -88,7 +88,7 @@ details>.links{margin-bottom:6px!important}
   .zoomed::before{opacity:0}
   .name{top:30px;left:50%;width:min(420px,90vw)}
   h1{font-size:62px}
-  .name p{max-width:33ch}
+  .name p{max-width:28ch}
   .name .proof{display:block}
   .panel{inset:auto 0 calc(96px + max(8px,env(safe-area-inset-bottom)));width:auto;max-height:46dvh;margin:0 8px;padding:20px 20px 14px}
   .panel h2{font-size:31px}
