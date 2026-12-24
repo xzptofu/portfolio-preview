@@ -13,7 +13,9 @@ const PLACES = [
     text: "At BAIR, I develop safe manipulation policies with reinforcement learning, using a custom MJX-Warp environment. In progress.",
     links: [["All projects", "https://xzptofu.github.io/portfolio-preview/projects/"]] },
 ];
-const ASPECT = 1672 / 941, PLAZA = [.522, .468], MOON = [.897, .065];
+const ASPECT = 1672 / 941, SIM = 1.2 * ASPECT / 1.4, PLAZA = [.522, .468], MOON = [.897, .065];
+const HEARTS = [[.265, .2], [.73, .21], [.25, .61], [.785, .62]]; // observatory, signal, workshop, greenhouse
+const toSim = ([x, y]) => [(x + .1) / 1.2, (y + .35) / 1.4];
 const $ = (id) => document.getElementById(id);
 const canvas = $("world"), note = $("note");
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -52,13 +54,15 @@ function placeButtons(centre, view) {
 }
 function viewSize(zoom) {
   const screen = innerWidth / innerHeight;
-  const v = screen > ASPECT ? [1, ASPECT / screen] : [screen / ASPECT, 1];
-  return v.map((n) => n * .955 / zoom);
+  let h = 1.29, w = h * screen / ASPECT;
+  if (w > 1.13) { w = 1.13; h = w * ASPECT / screen; }
+  return [w / zoom, h / zoom];
 }
 function fallback() {
+  document.body.classList.add("landed");
   document.body.style.backgroundImage = "url(assets/front.webp),url(assets/back.webp)";
   canvas.remove();
-  const lay = () => { const v = viewSize(1); placeButtons([.5, .5], [v[0] / .955, v[1] / .955]); };
+  const lay = () => { const s = innerWidth / innerHeight; placeButtons([.5, .5], s > ASPECT ? [1, ASPECT / s] : [s / ASPECT, 1]); };
   lay(); addEventListener("resize", lay);
 }
 
@@ -88,13 +92,14 @@ async function start() {
     const u = {};
     for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) {
       const info = gl.getActiveUniform(p, i);
-      u[info.name] = [gl.getUniformLocation(p, info.name), info.type];
+      u[info.name.replace("[0]", "")] = [gl.getUniformLocation(p, info.name), info.type];
     }
     return { p, u };
   }
   const P = {};
-  for (const k of ["splat", "advect", "curl", "divergence", "pressure", "project", "wake", "sparks", "scene"]) P[k] = program(SHADERS.vert, SHADERS[k]);
+  for (const k of ["splat", "advect", "curl", "divergence", "pressure", "project", "wake", "sparks", "scene", "bright", "down", "up", "grade"]) P[k] = program(SHADERS.vert, SHADERS[k]);
   P.points = program(SHADERS.pointVert, SHADERS.pointFrag);
+  P.lanterns = program(SHADERS.lanternVert, SHADERS.lanternFrag);
 
   function texture(w, h, internal, format, type, data, { filter = gl.LINEAR, wrap = gl.CLAMP_TO_EDGE, mips = false } = {}) {
     const t = gl.createTexture();
@@ -119,7 +124,7 @@ async function start() {
     t.swap = () => { [t.a, t.b] = [t.b, t.a]; };
     return t;
   }
-  const [back, front, maps] = images.map((img) => texture(0, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img, { mips: true }));
+  let [back, front, maps] = images.map((img) => texture(0, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img, { mips: true }));
 
   // Tiling value noise, smoothed, for mist, ripples and the waking edge.
   const N = 256, bytes = new Uint8Array(N * N * 4);
@@ -137,13 +142,19 @@ async function start() {
   }
   const noise = texture(N, N, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bytes, { wrap: gl.REPEAT, mips: true });
 
-  const vel = target(224, 126), prs = target(224, 126), div = target(224, 126);
-  const dye = target(896, 504, { mips: true }), awake = target(448, 252, { mips: true });
-  const small = Math.min(innerWidth, innerHeight) < 600, SW = 64, SH = small ? 24 : 48;
+  const small = innerWidth < 700;
+  const vel = target(224, 147), prs = target(224, 147), div = target(224, 147);
+  const dye = small ? target(768, 504, { mips: true }) : target(1152, 756, { mips: true }), awake = target(448, 294, { mips: true });
+  const SW = 64, SH = small ? 24 : 48;
   const init = Float32Array.from({ length: SW * SH * 4 }, () => Math.random());
   const sparks = target(SW, SH, { filter: gl.NEAREST }, gl.RGBA32F, gl.FLOAT, init);
 
-  const quad = gl.createVertexArray(), none = gl.createVertexArray();
+  const quad = gl.createVertexArray(), none = gl.createVertexArray(), fleet = gl.createVertexArray();
+  const FLEET = small ? 20 : 44, lanterns = new Float32Array(FLEET * 4), lanternBuffer = gl.createBuffer();
+  gl.bindVertexArray(fleet);
+  gl.bindBuffer(gl.ARRAY_BUFFER, lanternBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, lanterns.byteLength, gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
   gl.bindVertexArray(quad);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -158,7 +169,7 @@ async function start() {
       if (type === gl.SAMPLER_2D) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, v); gl.uniform1i(loc, unit++); }
       else if (type === gl.FLOAT) gl.uniform1f(loc, v);
       else if (type === gl.FLOAT_VEC2) gl.uniform2f(loc, ...v);
-      else gl.uniform4f(loc, ...v);
+      else gl.uniform4fv(loc, v);
     }
   }
   function pass(prog, dst, values) {
@@ -171,18 +182,38 @@ async function start() {
   function mip(t) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.a.tex); gl.generateMipmap(gl.TEXTURE_2D); }
 
   // State
-  const head = [...MOON], last = [...MOON], cam = { c: [.5, .5], z: 1, tilt: [0, 0] };
-  let time = 0, clock = 0, power = 0, landed = false, pointer = null, pointerAt = -99, view = viewSize(1);
-  let scale = Math.min(devicePixelRatio || 1, small ? 1.6 : 1.5);
+  const head = [...MOON], last = [...MOON], cam = { c: [.5, .1], z: 1.5, tilt: [0, 0] };
+  const isles = [0, 0, 0, 0], ships = [], rings = Array.from({ length: 4 }, () => ({ at: [0, 0], born: -99, strength: 0 }));
+  let ringNext = 0;
+  const ring = (at, strength) => { rings[ringNext++ % 4] = { at: [...at], born: clock, strength }; };
+  let time = 0, clock = 0, power = 0, aurora = 0, release = 0, landed = false, pointer = null, pointerAt = -99, view = viewSize(1);
+  let scale = Math.min(devicePixelRatio || 1, 2);
   const LAND = 2.3;
 
+  // The picture is drawn in high range, then bloom is gathered at falling sizes.
+  let hdr = null, levels = [];
+  const drop = (t) => { for (const s of [t.a, t.b]) if (s) { gl.deleteTexture(s.tex); gl.deleteFramebuffer(s.fb); } };
+  function surface(w, h) {
+    const tex = texture(w, h, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, null), fb = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    return { w, h, a: { tex, fb } };
+  }
   function resize() {
     canvas.width = Math.max(1, Math.round(innerWidth * scale));
     canvas.height = Math.max(1, Math.round(innerHeight * scale));
+    if (hdr) [hdr, ...levels].forEach(drop);
+    hdr = surface(canvas.width, canvas.height);
+    levels = [];
+    for (let w = canvas.width >> 1, h = canvas.height >> 1; levels.length < 6 && Math.min(w, h) > 6; w >>= 1, h >>= 1) levels.push(surface(w, h));
   }
   addEventListener("resize", resize); resize();
   const follow = (e) => { pointer = [e.clientX / innerWidth, e.clientY / innerHeight]; pointerAt = clock; };
-  addEventListener("pointermove", follow); addEventListener("pointerdown", follow);
+  addEventListener("pointermove", follow);
+  addEventListener("pointerdown", (e) => {
+    follow(e);
+    if (landed && e.target === canvas) ring([cam.c[0] + (pointer[0] - .5) * view[0], cam.c[1] + (pointer[1] - .5) * view[1]], .8);
+  });
   document.addEventListener("pointerleave", () => { pointerAt = -99; });
 
   function wander(t) { // idle path, looping past all four islands and the plaza
@@ -206,13 +237,13 @@ async function start() {
     const k = 1 - Math.exp(-dt * rate);
     head[0] += (goal[0] - head[0]) * k; head[1] += (goal[1] - head[1]) * k;
   }
-  function splat(dst, from, to, amount, radius) { pass(P.splat, dst, { src: dst.a.tex, from, to, amount, radius }); }
+  function splat(dst, from, to, amount, radius) { pass(P.splat, dst, { src: dst.a.tex, from: toSim(from), to: toSim(to), amount, radius: radius / 1.4 }); }
 
   function simulate(dt) {
     clock += dt; time += dt;
     last[0] = head[0]; last[1] = head[1];
     moveLight(dt);
-    const dx = (head[0] - last[0]) * ASPECT / dt, dy = (head[1] - last[1]) / dt, speed = Math.hypot(dx, dy);
+    const dx = (head[0] - last[0]) * ASPECT / 1.4 / dt, dy = (head[1] - last[1]) / 1.4 / dt, speed = Math.hypot(dx, dy);
     const push = Math.min(1, 1.2 / (speed + .001)) * .075, sway = Math.sin(clock * 8) * .55;
     gl.bindVertexArray(quad); gl.disable(gl.BLEND);
     const px = [1 / vel.w, 1 / vel.h];
@@ -220,6 +251,8 @@ async function start() {
     splat(dye, last, head, [power * dt * (3 + Math.min(speed, 1.6) * 20), 0, 0, 0], .0085 + Math.min(speed, 1.5) * .003);
     if (!landed && clock >= LAND) {
       landed = true;
+      ring(PLAZA, 1.2);
+      document.body.classList.add("landed");
       for (let i = 0; i < 10; i++) {
         const a = i / 10 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
         const p = [PLAZA[0] + c * .03 / ASPECT, PLAZA[1] + s * .02];
@@ -234,36 +267,95 @@ async function start() {
     pass(P.advect, vel, { vel: vel.a.tex, src: vel.a.tex, dt, fade: Math.exp(-dt * .75) });
     pass(P.advect, dye, { vel: vel.a.tex, src: dye.a.tex, dt, fade: Math.exp(-dt * .8) });
     mip(dye);
-    const wave = landed ? (clock - LAND) * .3 : 0;
-    pass(P.wake, awake, { src: awake.a.tex, dye: dye.a.tex, head, waveAt: PLAZA, dt, wave, power, floorLevel: landed && clock > LAND + 3 ? .17 : 0 });
+    const wave = landed ? (clock - LAND) * .3 / 1.4 : 0;
+    pass(P.wake, awake, { src: awake.a.tex, dye: dye.a.tex, head: toSim(head), waveAt: toSim(PLAZA), dt, wave, power, floorLevel: landed && clock > LAND + 3 ? .17 : 0 });
     mip(awake);
-    pass(P.sparks, sparks, { src: sparks.a.tex, vel: vel.a.tex, dye: dye.a.tex, head, dt, time, power });
+    pass(P.sparks, sparks, { src: sparks.a.tex, vel: vel.a.tex, dye: dye.a.tex, head: toSim(head), dt, time, power });
+
+    // Each place gathers light while it is near; all four together raise the aurora
+    HEARTS.forEach(([x, y], i) => {
+      const d = Math.hypot((head[0] - x) * ASPECT, head[1] - y), swept = landed && clock < LAND + 5.5 && (clock - LAND) * .3 > Math.hypot((PLAZA[0] - x) * ASPECT, PLAZA[1] - y);
+      const near = swept || chosen === i || (landed && d < .24);
+      isles[i] += near ? (1 - isles[i]) * (1 - Math.exp(-dt * .9)) : -isles[i] * (1 - Math.exp(-dt * .11));
+    });
+    const together = Math.min(1, isles.reduce((a, b) => a * Math.min(1, b * 1.7), 1));
+    aurora += (.16 + .95 * together - aurora) * (1 - Math.exp(-dt * .55));
+
+    // Paper lanterns
+    release -= dt;
+    if (isles[2] > .35 && release <= 0 && ships.length < FLEET) {
+      const size = .45 + Math.random() ** 2 * 1.05;
+      ships.push({ x: .20 + Math.random() * .13, y: .66 + Math.random() * .04, size, age: 0, way: Math.random() * 6.3, drift: (Math.random() - .25) * .010 });
+      release = .16 + Math.random() * .34;
+    }
+    for (let i = ships.length - 1; i >= 0; i--) {
+      const s = ships[i];
+      s.age += dt;
+      s.y -= dt * (.018 + .030 * s.size) * Math.min(1, .25 + s.age * .35);
+      s.x += dt * (s.drift * Math.min(1, s.age * .2) + Math.sin(clock * .5 + s.way) * .004);
+      if (s.y < -.42) ships.splice(i, 1);
+    }
 
     // Camera: leans towards the light, follows it on narrow screens, closes in on a chosen place
-    const k = 1 - Math.exp(-dt * 1.8), zoom = chosen >= 0 ? 1.42 : 1;
+    const k = 1 - Math.exp(-dt * (clock < LAND + 1 ? 1.25 : 1.8)), zoom = chosen >= 0 ? 1.75 : 1;
     cam.z += (zoom - cam.z) * k;
     view = viewSize(cam.z);
-    const room = view.map((v) => Math.max(0, .5 - v / 2 - .014));
-    let want = [Math.max(-1, Math.min(1, (head[0] - .5) / .34)) * room[0], 0];
-    if (chosen >= 0) want = [PLACES[chosen].look[0] - .5, PLACES[chosen].look[1] - .5];
-    else if (clock < LAND + 1 && innerWidth / innerHeight < 1) want[0] = (PLAZA[0] - .5);
+    const span = [[-.065, 1.065], [-.32, 1.01]], room = view.map((v, i) => [span[i][0] + v / 2, span[i][1] - v / 2]);
+    let want = [.5 + Math.max(-1, Math.min(1, (head[0] - .5) / .34)) * Math.max(0, room[0][1] - .5), 1];
+    if (chosen >= 0) want = [...PLACES[chosen].look];
+    else if (clock < LAND + 1 && innerWidth / innerHeight < 1) want[0] = PLAZA[0];
     for (const i of [0, 1]) {
-      const w = Math.max(-room[i], Math.min(room[i], want[i])) + .5;
+      const [lo, hi] = room[i], w = lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, want[i]));
       cam.c[i] += (w - cam.c[i]) * k;
       cam.tilt[i] += ((head[i] - .5) * [.014, .012][i] - cam.tilt[i]) * k;
     }
   }
-  function draw() {
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.bindVertexArray(quad); gl.disable(gl.BLEND);
-    use(P.scene, { back, front, maps, noise, dye: dye.a.tex, awake: awake.a.tex, centre: cam.c, view, tilt: cam.tilt, head, time, power });
+  function onto(dst) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, dst ? dst.a.fb : null);
+    gl.viewport(0, 0, dst ? dst.w : canvas.width, dst ? dst.h : canvas.height);
+  }
+  function post(prog, dst, src, more) {
+    use(prog, { src: src.a.tex, px: [1 / src.w, 1 / src.h], ...more });
+    onto(dst);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.bindVertexArray(none); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
-    use(P.points, { src: sparks.a.tex, awake: awake.a.tex, centre: cam.c, view, shift: [0, 0], size: canvas.height / 420, time });
+  }
+  function draw() {
+    const camera = { centre: cam.c, view, time };
+    onto(hdr);
+    gl.bindVertexArray(quad); gl.disable(gl.BLEND);
+    use(P.scene, { ...camera, back, front, maps, noise, dye: dye.a.tex, awake: awake.a.tex, tilt: cam.tilt, head, power, aurora, isles,
+      texel: [view[0] / hdr.w, view[1] / hdr.h], veil: still ? 0 : Math.max(0, 1 - clock / 2.6),
+      rings: rings.flatMap((r) => { const age = clock - r.born; return [r.at[0], r.at[1], age * .34, r.strength * Math.exp(-age * 1.15)]; }) });
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.enable(gl.BLEND);
+    if (ships.length) {
+      ships.sort((a, b) => a.size - b.size).forEach((s, i) => lanterns.set([s.x - cam.tilt[0] * s.size * 1.6, s.y - cam.tilt[1] * s.size * 1.6, s.size, Math.min(1, s.age * .8) * Math.min(1, (s.y + .42) * 6)], i * 4));
+      gl.bindVertexArray(fleet); gl.bindBuffer(gl.ARRAY_BUFFER, lanternBuffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, lanterns);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      use(P.lanterns, { ...camera, size: canvas.height / view[1] * .085 });
+      gl.drawArrays(gl.POINTS, 0, ships.length);
+    }
+    gl.bindVertexArray(none); gl.blendFunc(gl.ONE, gl.ONE);
+    use(P.points, { ...camera, src: sparks.a.tex, awake: awake.a.tex, size: canvas.height / 420 });
     gl.drawArrays(gl.POINTS, 0, SW * SH);
+    gl.bindVertexArray(quad); gl.disable(gl.BLEND);
+    post(P.bright, levels[0], hdr);
+    for (let i = 1; i < levels.length; i++) post(P.down, levels[i], levels[i - 1]);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+    for (let i = levels.length - 1; i > 0; i--) post(P.up, levels[i - 1], levels[i]);
+    gl.disable(gl.BLEND);
+    post(P.grade, null, hdr, { bloom: levels[0].a.tex, time });
     placeButtons([cam.c[0] + cam.tilt[0], cam.c[1] + cam.tilt[1]], view);
   }
+
+  // Start with the light picture, then swap in the detailed one where it can be seen.
+  if (!small && gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 4096) load("assets/front-2x.webp", "none").then((img) => {
+    const old = front;
+    front = texture(0, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img, { mips: true });
+    gl.deleteTexture(old);
+    window.nightLight.detailed = true;
+    if (still) draw();
+  }).catch((err) => console.warn("Keeping the smaller picture.", err));
 
   // Lower the resolution when frames run long, so slower machines stay smooth.
   let before = 0, slow = 0, frames = 0;
@@ -281,7 +373,7 @@ async function start() {
   // For screenshots and tests: step the scene by an exact amount of time.
   window.nightLight = {
     paused: false,
-advance(seconds, path) { for (let t = 0; t < seconds; t += 1 / 30) { if (path) { pointer = path(t / seconds); pointerAt = clock; } simulate(1 / 30); } draw(); },
+advance(seconds, path, skipDraw) { for (let t = 0; t < seconds; t += 1 / 30) { if (path) { pointer = path(t / seconds); pointerAt = clock; } simulate(1 / 30); } if (!skipDraw) draw(); },
   };
   if (still) { // one calm, fully lit frame
     window.nightLight.paused = true;

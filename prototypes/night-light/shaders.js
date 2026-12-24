@@ -1,4 +1,5 @@
-// All simulation textures live in illustration space: x 0..1 left to right, y 0..1 top to bottom.
+// World space is the illustration: x 0..1 left to right, y 0..1 top to bottom, with open sky above 0.
+// Simulation textures cover a little more: x -.1..1.1, y -.35..1.05.
 const SHADERS = {};
 SHADERS.vert = `#version 300 es
 in vec2 a; out vec2 uv;
@@ -7,7 +8,7 @@ void main(){ uv = a*.5+.5; gl_Position = vec4(a,0.,1.); }`;
 const HEAD = `#version 300 es
 precision highp float; precision highp sampler2D;
 in vec2 uv; out vec4 o;
-const float ASPECT = 1672./941.;
+const float ASPECT = 1.2*1672./941./1.4;
 `;
 
 // Adds a soft streak between two points.
@@ -65,7 +66,7 @@ void main(){
   a = floorLevel + (a-floorLevel)*exp(-dt/4.);
   float near = power*exp(-pow(length((uv-head)*k)/.17,2.));
   float trail = min(1., textureLod(dye,uv,2.).x*1.1);
-  float ring = wave>0. ? 1.15*smoothstep(0.,.16,wave-length((uv-waveAt)*k)) * step(wave,1.1) : 0.;
+  float ring = wave>0. ? 1.15*smoothstep(0.,.12,wave-length((uv-waveAt)*k)) * step(wave,.79) : 0.;
   a = mix(a, max(a,max(max(near*1.15,trail),ring)), 1.-exp(-dt*9.));
   o = vec4(a,0.,0.,1.);
 }`;
@@ -80,8 +81,8 @@ void main(){
   if(s.z<=0.){
     float r1=h(uv+fract(time)), r2=h(uv*1.7+fract(time*1.3)), r3=h(uv*2.3+fract(time*.7));
     s.w = r3; s.z = .35+.65*r1;
-    if(r2<.5*power) s.xy = head+vec2(cos(r1*6.283)/ASPECT,sin(r1*6.283))*.022*r3;
-    else s.xy = vec2(r1, .1+.88*h(uv*3.1+fract(time*.9)));
+    if(r2<.5*power) s.xy = head+vec2(cos(r1*6.283)/ASPECT,sin(r1*6.283))*.016*r3;
+    else s.xy = vec2(r1, .2+.78*h(uv*3.1+fract(time*.9)));
   }
   vec2 drift = vec2(sin(s.y*31.+time*.7+s.w*6.),cos(s.x*27.+time*.5+s.w*9.)-.7)*.005;
   s.xy += dt*(texture(vel,s.xy).xy*.8+drift)/vec2(ASPECT,1.);
@@ -90,12 +91,12 @@ void main(){
 
 SHADERS.pointVert = `#version 300 es
 precision highp float; precision highp sampler2D;
-uniform sampler2D src, awake; uniform vec2 centre, view, shift; uniform float size, time;
+uniform sampler2D src, awake; uniform vec2 centre, view; uniform float size, time;
 out float glow;
 void main(){
   ivec2 n = textureSize(src,0);
   vec4 s = texelFetch(src, ivec2(gl_VertexID%n.x, gl_VertexID/n.x), 0);
-  vec2 q = (s.xy-shift-centre)/view;
+  vec2 q = (s.xy*vec2(1.2,1.4)-vec2(.1,.35)-centre)/view;
   gl_Position = vec4(q.x*2.,-q.y*2.,0.,1.);
   gl_PointSize = size*(1.6+3.4*s.w*s.w);
   float t = smoothstep(0.,.25,s.z)*smoothstep(1.,.7,s.z);
@@ -106,102 +107,246 @@ precision highp float; in float glow; out vec4 o;
 void main(){ float d = length(gl_PointCoord-.5)*2.; float g = exp(-d*d*5.)*step(d,1.);
   o = vec4(vec3(1.,.78,.42)*g*glow*1.1,0.); }`;
 
-SHADERS.scene = HEAD + `
-uniform sampler2D back, front, maps, dye, awake, noise;
-uniform vec2 centre, view, tilt, head; uniform float time, power;
-const vec2 K = vec2(ASPECT,1.);
-float lum(vec3 c){ return dot(c,vec3(.3,.59,.11)); }
-float fbm(vec2 p){ return texture(noise,p).x*.55+texture(noise,p*2.03+.37).x*.28+texture(noise,p*4.1+.71).x*.17; }
-float hash(vec2 p){ p=fract(p*vec2(123.34,345.45)); p+=dot(p,p+34.345); return fract(p.x*p.y); }
+// Paper lanterns let go from the workshop: xy world position, z size, w brightness.
+SHADERS.lanternVert = `#version 300 es
+precision highp float;
+in vec4 a; uniform vec2 centre, view; uniform float size; out float glow; out float seed;
+void main(){
+  vec2 q = (a.xy-centre)/view;
+  gl_Position = vec4(q.x*2.,-q.y*2.,0.,1.); gl_PointSize = size*a.z; glow = a.w; seed = fract(a.z*917.);
+}`;
+SHADERS.lanternFrag = `#version 300 es
+precision highp float; in float glow, seed; uniform float time; out vec4 o;
+void main(){
+  vec2 p = (gl_PointCoord-.5)*vec2(4.4,4.4); // the body spans about -1..1
+  float tilt = .10*sin(time*.9+seed*20.); p = mat2(cos(tilt),-sin(tilt),sin(tilt),cos(tilt))*p;
+  float halfW = mix(.72,.46,smoothstep(-.7,1.,p.y))*sqrt(clamp((p.y+1.05)*2.6,0.,1.));
+  float body = smoothstep(.06,-.04,abs(p.x)-halfW)*smoothstep(1.02,.94,p.y);
+  float flame = exp(-dot((p-vec2(0.,.62))*vec2(1.3,1.),(p-vec2(0.,.62))*vec2(1.3,1.))*1.5);
+  float ribs = 1.-.16*smoothstep(.86,1.,abs(sin(p.x/max(halfW,.1)*4.7)));
+  vec3 c = mix(vec3(.62,.20,.07),vec3(1.7,1.05,.45),flame)*ribs*(.9+.1*sin(time*8.+seed*50.));
+  float halo = exp(-dot(p,p)*.9)*.20*smoothstep(2.2,1.2,length(p));
+  o = vec4((c*body+vec3(1.,.55,.22)*halo)*glow, body*glow);
+}`;
 
-vec3 haze(float glow, float y){
-  vec3 night = mix(vec3(.13,.17,.33),vec3(.30,.24,.38),smoothstep(.45,1.,y));
-  return night + vec3(1.,.62,.30)*glow*.95;
+SHADERS.scene = `#version 300 es
+precision highp float; precision highp sampler2D;
+in vec2 uv; out vec4 o;
+const float ASPECT = 1672./941.;
+uniform sampler2D back, front, maps, dye, awake, noise;
+uniform vec2 centre, view, tilt, head, texel; uniform float time, power, aurora, veil;
+uniform vec4 isles; // how awake: observatory, signal, workshop, greenhouse
+uniform vec4 rings[4]; // light rings: xy, radius, strength
+const vec2 K = vec2(ASPECT,1.);
+vec2 S(vec2 p){ return (p+vec2(.1,.35))/vec2(1.2,1.4); }
+float lum(vec3 c){ return dot(c,vec3(.3,.59,.11)); }
+float N(vec2 p){ return texture(noise,p).x; }
+float fbm(vec2 p){ return N(p)*.55+N(p*2.03+.37)*.28+N(p*4.1+.71)*.17; }
+float hash(vec2 p){ p=fract(p*vec2(123.34,345.45)); p+=dot(p,p+34.345); return fract(p.x*p.y); }
+float awakeAt(vec2 p, float l){ return textureLod(awake,S(p),l).x; }
+float dyeAt(vec2 p, float l){ return textureLod(dye,S(p),l).x; }
+// The picture stops at its edges; past them it folds back, hidden by mist.
+vec2 fold(vec2 p){ return vec2(abs(p.x)>1.?2.-p.x:abs(p.x), clamp(p.y,.003,.997)); }
+
+vec3 stars(vec2 p, float cells, float rare){
+  vec2 g = p*K*cells, id = floor(g); float h = hash(id);
+  vec2 off = vec2(hash(id+3.1),hash(id+7.7))*.7+.15;
+  float r = length(fract(g)-off), tw = .6+.4*sin(time*(.8+3.*hash(id+1.))+h*90.);
+  float big = smoothstep(rare,1.,h);
+  return step(rare,h)*(exp(-r*r*(420.-250.*big))*(.5+2.2*big)+exp(-r*r*40.)*big*.10)*tw*mix(vec3(.65,.78,1.),vec3(1.,.86,.68),hash(id+5.));
+}
+// Curtains of light: a wavering lower hem, long rays above it.
+vec3 curtains(vec2 p){
+  vec3 sum = vec3(0.);
+  for(int i=0;i<3;i++){
+    float f = float(i), x = p.x*ASPECT;
+    float hem = .075-f*.075 + .11*(N(vec2(x*.10+f*.31+time*.0035,.2+f*.27))-.5)*2. + .018*sin(x*7.+time*.35+f*2.);
+    float up = hem-p.y; // height above the hem
+    float fold1 = N(vec2(x*.42+up*.10+f*.5-time*.008,.5+f*.2)), rays = N(vec2(x*2.6+fold1*.5+time*.014,.1+f*.3));
+    float body = smoothstep(-.045,.035,up)*exp(-max(up,0.)*(7.5-f))*(.25+1.5*smoothstep(.35,.75,fold1))*(.45+1.1*rays*rays);
+    vec3 tint = mix(vec3(.10,.95,.58),vec3(.42,.24,.95),smoothstep(.02,.26,up));
+    tint = mix(tint,vec3(.95,.28,.62),smoothstep(.2,.42,up)*.6);
+    sum += tint*body*(1.-f*.22);
+  }
+  return sum;
+}
+float seg(vec2 p, vec2 a, vec2 b, float grow){ vec2 d=b-a; float t=clamp(dot(p-a,d)/dot(d,d),0.,grow); return length(p-a-d*t); }
+
+vec3 haze(float glow, float y, vec3 sky){
+  vec3 night = mix(vec3(.12,.16,.33),vec3(.31,.24,.39),smoothstep(.45,1.,y));
+  return night + vec3(1.,.62,.30)*glow*.95 + sky*.16;
 }
 void main(){
   vec2 s = vec2(uv.x,1.-uv.y);
   vec2 p = centre+(s-.5)*view;
   vec2 pb = p+tilt*.35, pf = p-tilt+vec2(0.,sin(time*.55)*.0022);
+  vec2 q0 = fold(pb);
 
   // Sky and sea
   float sea = smoothstep(.175,.2,pb.y), depth = clamp((pb.y-.17)/.83,0.,1.);
   vec2 rp = vec2(pb.x*ASPECT,pb.y)*vec2(2.6,17.)/(.35+depth);
-  float r1 = texture(noise,rp*.18+vec2(time*.006,time*.011)).x-.5, r2 = texture(noise,rp*.31-vec2(time*.008,-time*.013)).x-.5;
-  vec3 b0 = texture(back,pb).rgb;
+  float r1 = N(rp*.18+vec2(time*.006,time*.011))-.5, r2 = N(rp*.31-vec2(time*.008,-time*.013))-.5;
+  float r3 = N(rp*vec2(.9,1.1)+vec2(-time*.02,time*.03))-.5;
+  vec3 b0 = texture(back,q0).rgb;
   float open = sea*smoothstep(.02,.16,b0.b-b0.r)*smoothstep(.34,.16,lum(b0));
-  vec3 c = texture(back,pb+open*vec2(r1+r2,(r1-r2)*.4)*.006*(.3+depth)).rgb;
-  float glow = 1.-exp(-textureLod(dye,p,5.).x*.6-textureLod(dye,p,3.).x*.25);
-  float ab = textureLod(awake,pb,2.).x;
-  c *= mix(vec3(.62,.72,.92),vec3(1.12,1.05,1.05),smoothstep(.1,1.,ab));
+  vec3 c = texture(back,fold(pb+open*vec2(r1+r2,(r1-r2)*.4)*.006*(.3+depth))).rgb;
+  float above = smoothstep(.05,-.04,pb.y);
+  vec3 high = mix(vec3(.055,.085,.20),vec3(.018,.030,.095),smoothstep(0.,-.32,pb.y));
+  c = mix(c,mix(textureLod(back,vec2(q0.x,.01),6.).rgb,high,smoothstep(.03,-.12,pb.y)),above);
+  float glow = 1.-exp(-dyeAt(p,5.)*.6-dyeAt(p,3.)*.25);
+  float ab = awakeAt(pb,2.);
+  c *= mix(mix(vec3(.62,.72,.92),vec3(1.12,1.05,1.05),smoothstep(.1,1.,ab)),vec3(1.),above);
   c += c*vec3(1.6,1.,.55)*glow*1.5;
+
+  // Stars, with a faint river of them across the open sky
+  float skyMask = smoothstep(.165,.06,pb.y)*mix(smoothstep(.3,.16,lum(b0)),1.,above);
+  float d0 = (pb.y+.20)-(pb.x-.35)*.34;
+  float milky = exp(-d0*d0*70.)*smoothstep(.25,.75,fbm(pb*K*.55+.2));
+  c += skyMask*(stars(pb,46.,.90)+stars(pb+.37,95.,.90-.22*milky)*.65+vec3(.13,.15,.27)*milky*.75);
+
+  // Aurora in the sky, or its reflection in the sea
+  float flip = step(.176,pb.y);
+  vec2 pa = mix(pb,vec2(pb.x+(r1+r2)*.05,.176-(pb.y-.176)*.75+(r2+r3)*.11),flip);
+  vec3 au = curtains(pa)*aurora;
+  float glint = smoothstep(.0,.22,r1+r2+.05);
+  c += mix(au*(.25+.75*skyMask)*.95, au*open*(.22+.75*glint)*exp(-depth*1.0), flip);
+
   // Light on the water: what hangs above it, smeared downwards and broken by ripples
   float mir = 0.;
   for(int i=0;i<6;i++){
     float f = float(i)/5.;
-    vec2 q = pb-vec2((r1+r2)*.05*(.4+f),.035+f*.17);
-    mir += (textureLod(maps,q,3.5).r*smoothstep(.05,.2,textureLod(awake,q,1.).x)*1.1+min(1.5,textureLod(dye,q,3.).x)*.7)*(1.-f*.75);
+    vec2 q = pb-vec2((r1+r2+r3*.5)*.05*(.4+f),.035+f*.17);
+    mir += (textureLod(maps,q,3.5).r*smoothstep(.05,.2,awakeAt(q,1.))*1.1+min(1.5,dyeAt(q,3.))*.7)*(1.-f*.75);
   }
-  float glint = smoothstep(.0,.22,r1+r2+.05);
-  c += open*vec3(1.,.60,.27)*mir*.17*(.25+1.5*glint);
-  // Moonlight path and stars
+  c += open*vec3(1.,.60,.27)*mir*.19*(.25+1.6*glint);
   float moon = exp(-pow((pb.x-.895+(r1+r2)*.05)/.022,2.))*smoothstep(.18,.3,pb.y)*smoothstep(.62,.25,pb.y);
   c += open*moon*glint*vec3(.34,.36,.46);
-  vec2 g = pb*K*85.; vec2 id = floor(g); float hs = hash(id);
-  vec2 off = vec2(hash(id+3.1),hash(id+7.7))*.7+.15;
-  c += step(.93,hs)*smoothstep(.13,.0,length(fract(g)-off))*(.45+.55*sin(time*(1.+3.*hash(id+1.))+hs*90.))*smoothstep(.17,.04,pb.y)*smoothstep(.3,.18,lum(b0))*vec3(.8,.86,1.);
+
+  // Observatory: a beam from the open dome, then a constellation drawn star by star
+  if(isles.x>.01){
+    vec2 a = vec2(.262,.105)*K, dir = normalize(vec2(.20+.10*sin(time*.13),-1.)), v = p*K-a;
+    float along = dot(v,dir), across = dot(v,vec2(-dir.y,dir.x)), w = .012+along*.085;
+    float dust = .55+.9*N(vec2(across*1.7+time*.01,along*.8-time*.03));
+    float beam = smoothstep(0.,.03,along)*exp(-across*across/(w*w))*exp(-along*2.3)*dust;
+    c += vec3(.62,.80,1.)*beam*isles.x*.62;
+    vec2 k = pb*K; float grow = isles.x*8.5, line = 0., dots = 0.;
+    vec2 st[8]; st[0]=vec2(.06,-.10); st[1]=vec2(.13,-.165); st[2]=vec2(.205,-.125); st[3]=vec2(.265,-.20);
+    st[4]=vec2(.245,-.055); st[5]=vec2(.165,-.035); st[6]=vec2(.205,-.125); st[7]=vec2(.335,-.165);
+    for(int i=0;i<7;i++){
+      vec2 A = st[i]*K, B = st[i+1]*K; if(i==6) A = st[3]*K;
+      float g = clamp(grow-float(i),0.,1.);
+      if(g>0.){ float dl = seg(k,A,B,g); line = max(line,exp(-dl*dl*900000.*.55)); }
+      float ds = length(k-st[i]*K); dots += g*(exp(-ds*ds*60000.)*1.6+exp(-ds*ds*3500.)*.20);
+    }
+    float de = length(k-st[7]*K); dots += clamp(grow-7.,0.,1.)*(exp(-de*de*60000.)*1.6+exp(-de*de*3500.)*.20);
+    c += (vec3(.55,.75,1.)*line*.42+vec3(.85,.93,1.)*dots)*smoothstep(0.,.25,isles.x);
+  }
+  // Signal station: rings leaving the dish
+  if(isles.y>.01){
+    vec2 v = (p-vec2(.746,.112))*K; float r = length(v), an = dot(v/max(r,1e-4),normalize(vec2(.75,-.66)));
+    float w = fract(r*7.5-time*.42), ring = exp(-pow((w-.5)*9.,2.));
+    c += vec3(.35,.85,1.)*ring*smoothstep(.45,.95,an)*exp(-r*3.4)*smoothstep(.015,.05,r)*isles.y*.62;
+  }
 
   // Mist behind the islands
+  vec3 skyglow = aurora*vec3(.12,.62,.50);
   vec2 fp = p*K;
   float w = fbm(fp*.28+vec2(time*.0045,time*.001)), w2 = fbm(fp*.5+w*.35-vec2(time*.007,0.));
-  float mist = smoothstep(.47,.78,w2)*smoothstep(.12,.55,p.y)*.62;
-  c = mix(c,haze(glow,p.y),mist);
+  float side = smoothstep(.02,-.08,p.x)+smoothstep(.98,1.08,p.x);
+  float mist = max(smoothstep(.47,.78,w2)*smoothstep(.12,.55,p.y)*.62, side*smoothstep(.1,.3,p.y)*(.35+.5*w));
+  c = mix(c,haze(glow,p.y,skyglow),mist);
 
   // Islands
-  vec4 f = texture(front,pf); vec4 m = texture(maps,pf);
-  float a = texture(awake,pf).x;
-  float grain = fbm(pf*K*1.5);
-  float edge = (grain-.28)*1.15;
-  float lit = smoothstep(edge,edge+.32,a);
-  float rim = lit*(1.-lit)*4.*smoothstep(.3,.75,a);
+  float inside = step(0.,pf.x)*step(pf.x,1.)*step(0.,pf.y)*step(pf.y,1.);
+  vec4 f = texture(front,pf)*vec4(1.,1.,1.,inside); vec4 m = texture(maps,pf)*inside;
+  float a = awakeAt(pf,0.);
+  float grain = fbm(pf*K*1.5), edge = (grain-.28)*1.15;
+  float lit = smoothstep(edge,edge+.32,a), rim = lit*(1.-lit)*4.*smoothstep(.3,.75,a);
   float l = lum(f.rgb);
   vec3 asleep = mix(vec3(l),f.rgb,.38)*vec3(.24,.33,.55);
   vec3 up = f.rgb*mix(vec3(.80,.86,1.),vec3(1.14,1.06,.98),smoothstep(.35,1.,a));
-  vec3 n = f.rgb; vec2 e = vec2(1.6/1672.,1.6/941.);
+  vec2 e = max(texel,vec2(1./1672.,1./941.))*1.3;
   vec2 slope = vec2(lum(texture(front,pf+vec2(e.x,0.)).rgb)-lum(texture(front,pf-vec2(e.x,0.)).rgb),
                     lum(texture(front,pf+vec2(0.,e.y)).rgb)-lum(texture(front,pf-vec2(0.,e.y)).rgb));
-  vec3 isl = mix(asleep,up,lit);
-  isl += f.rgb*vec3(1.,.66,.32)*rim*.55;
+  vec3 isl = mix(asleep,up,lit)+f.rgb*vec3(1.,.66,.32)*rim*.55;
+  // Sky light on upward edges
+  float crest = clamp(f.a-texture(front,pf-vec2(0.,.0035)).a,0.,1.)+clamp(slope.y*1.5,0.,.5);
+  isl += crest*(vec3(.10,.15,.28)+skyglow*1.1)*(.35+l);
   // The moving light, shading the relief of the drawing
   vec2 toL = (head-pf)*K; float d = length(toL);
   float diff = clamp(.62-dot(slope,toL/(d+.02))*2.6,0.,1.8);
-  isl += (f.rgb*.9+.03)*vec3(1.,.72,.42)*power*diff*(.95*exp(-d*d/.012)+.3*exp(-d*d/.07));
+  isl += (f.rgb*.9+.03)*vec3(1.,.72,.42)*power*diff*(.62*exp(-d*d/.012)+.26*exp(-d*d/.07))*(1.25-l*.8);
   isl += f.rgb*vec3(1.,.70,.38)*glow*.9;
   // Lanterns
   float flick = .86+.14*sin(time*6.+floor(pf.x*22.)*2.4)*sin(time*3.7+floor(pf.y*16.)*4.1);
-  isl += vec3(1.,.55,.2)*m.r*(.12+.5*lit)*smoothstep(.05,.16,a)*flick;
+  isl += vec3(1.,.55,.2)*m.r*(.10+.20*lit)*(1.15-l)*smoothstep(.05,.16,a)*flick;
+  // Greenhouse: leaves everywhere answer in waves of cold light
+  if(isles.w>.01){
+    float r = length((pf-vec2(.785,.63))*K);
+    float leaf = smoothstep(-.02,.10,f.g-f.r)*smoothstep(.07,.32,f.g)*(1.-m.g);
+    float plant = max(leaf,smoothstep(.03,.12,f.g-f.b)*smoothstep(.02,-.10,f.r-f.g-.07)*exp(-r*r*60.));
+    float reach = smoothstep(isles.w*1.5,isles.w*1.5-.35,r), pulse = pow(.5+.5*sin(r*16.-time*1.7+grain*5.),3.);
+    isl += vec3(.08,.95,.70)*plant*(.25+l*1.7)*reach*(.22+1.25*pulse)*exp(-r*1.5)*isles.w*1.25;
+  }
   // Flowing water
-  float s1 = texture(noise,vec2(m.b*3.4-time*.17,pf.x*3.1+pf.y*2.3)).x, s2 = texture(noise,vec2(m.b*8.-time*.36,.4+pf.x*7.)).x;
-  float pulse = smoothstep(.42,.8,s1*.6+s2*.55);
-  isl += m.g*vec3(.30,.72,1.)*(.12+1.5*pulse)*(.45+.75*lit);
+  float s1 = N(vec2(m.b*3.4-time*.17,pf.x*3.1+pf.y*2.3)), s2 = N(vec2(m.b*8.-time*.36,.4+pf.x*7.));
+  float pulse = smoothstep(.42,.8,s1*.6+s2*.55)*(1.+isles.y*.9);
+  isl += m.g*vec3(.30,.72,1.)*(.08+.85*pulse)*(.45+.6*lit);
   c = mix(c,isl,f.a);
   c += (1.-f.a)*m.g*vec3(.30,.72,1.)*pulse*.5;
 
-  // Mist in front, thicker low down
+  // Rings of light from the landing and from clicks
+  for(int i=0;i<4;i++) if(rings[i].w>.003){
+    float r = length((p-rings[i].xy)*K)-rings[i].z;
+    float band = exp(-r*r*2600.)+.45*exp(-r*r*160.)*step(r,0.);
+    c += (vec3(1.,.72,.40)*(.10+c*1.5))*band*rings[i].w;
+  }
+
+  // Mist in front, thicker low down; the opening flight comes down through it
   vec2 np = (p-tilt*1.5)*K;
   float v = fbm(np*.36+vec2(-time*.008,time*.002)+3.7), v2 = fbm(np*.62+v*.4+vec2(time*.009,0.));
-  float near = smoothstep(.46,.82,v2)*(smoothstep(.55,1.02,p.y)*.85+.12);
-  c = mix(c,haze(glow*1.15,p.y),near);
+  float near = smoothstep(.46,.82,v2)*(smoothstep(.55,1.02,p.y)*.85+.10*smoothstep(-.05,.2,p.y));
+  near = max(near,smoothstep(1.15-veil*1.35,1.5-veil*1.35,v2+.35));
+  float puff = fbm(np*.62+v*.4+vec2(time*.009,0.)+vec2(.03,.075)); // the same mist a step towards the moon
+  vec3 cloud = haze(glow*1.15,p.y,skyglow)*(1.+clamp((v2-puff)*1.3,-.3,.45))*(.72+.55*v2);
+  c = mix(c,cloud,clamp(near,0.,1.));
 
   // The light itself: silk trail and core
-  vec4 t = texture(dye,p);
-  float body = t.x, fine = max(0.,t.x-textureLod(dye,p,2.).x);
+  float body = dyeAt(p,0.), fine = max(0.,body-dyeAt(p,2.));
   c += vec3(1.,.63,.26)*(1.-exp(-body*1.5))*.62 + vec3(1.,.86,.60)*(min(1.6,body*body*.45)+min(1.,fine*2.6));
   float hd = length((p-head)*K);
-  c += power*(vec3(1.,.90,.70)*exp(-hd*hd/.00005)*1.3+vec3(1.,.62,.28)*(.0010/(hd*hd+.0022))*.55);
+  c += power*(vec3(1.,.90,.70)*exp(-hd*hd/.00005)*2.2+vec3(1.,.62,.28)*(.0010/(hd*hd+.0022))*.45);
+  o = vec4(max(c,0.),1.);
+}`;
 
-  c = 1.-exp(-c*1.32);
-  c = mix(c,c*c*(3.-2.*c),.32);
-  float vig = length((s-.5)*vec2(1.,.92)); c *= 1.-.42*smoothstep(.35,.8,vig);
-  c += (hash(gl_FragCoord.xy+fract(time))-.5)*.012;
-  o = vec4(c,1.);
+const POST = `#version 300 es
+precision highp float; precision highp sampler2D;
+in vec2 uv; out vec4 o; uniform sampler2D src; uniform vec2 px;
+`;
+// Bloom: keep what is brighter than its surroundings should be, shrink, then widen back up.
+SHADERS.bright = POST + `void main(){
+  vec3 c = vec3(0.);
+  for(int y=0;y<2;y++) for(int x=0;x<2;x++){ vec3 t = texture(src,uv+(vec2(x,y)-.5)*px*2.).rgb; c += t/(1.+max(t.r,max(t.g,t.b))); }
+  c *= .25; c /= max(1.-max(c.r,max(c.g,c.b)),.12);
+  float l = max(c.r,max(c.g,c.b)); o = vec4(c*smoothstep(.95,2.2,l),1.); }`;
+SHADERS.down = POST + `void main(){
+  o = vec4((texture(src,uv).rgb*4.+texture(src,uv-px).rgb+texture(src,uv+px).rgb
+    +texture(src,uv+vec2(px.x,-px.y)).rgb+texture(src,uv+vec2(-px.x,px.y)).rgb)/8.,1.); }`;
+SHADERS.up = POST + `void main(){
+  o = vec4((texture(src,uv+vec2(-px.x*2.,0.)).rgb+texture(src,uv+vec2(px.x*2.,0.)).rgb+texture(src,uv+vec2(0.,px.y*2.)).rgb+texture(src,uv-vec2(0.,px.y*2.)).rgb
+    +2.*(texture(src,uv+px).rgb+texture(src,uv-px).rgb+texture(src,uv+vec2(px.x,-px.y)).rgb+texture(src,uv+vec2(-px.x,px.y)).rgb))/12.,1.); }`;
+SHADERS.grade = POST + `uniform sampler2D bloom; uniform float time;
+float hash(vec2 p){ p=fract(p*vec2(123.34,345.45)); p+=dot(p,p+34.345); return fract(p.x*p.y); }
+void main(){
+  vec3 c = texture(src,uv).rgb;
+  vec3 near = (texture(src,uv+vec2(px.x,0.)).rgb+texture(src,uv-vec2(px.x,0.)).rgb+texture(src,uv+vec2(0.,px.y)).rgb+texture(src,uv-vec2(0.,px.y)).rgb)*.25;
+  c = max(c+clamp(c-near,-.06,.06)*.55,0.);
+  c += texture(bloom,uv).rgb*.15;
+  vec3 raw = c; float top = max(c.r,max(c.g,c.b)); // roll highlights off by brightness, so lamps keep their colour
+  c *= mix(1.32,(1.-exp(-top*1.32))/max(top,1e-4),smoothstep(0.,.55,top));
+  c = mix(c,1.-exp(-raw*1.32),.72);
+  c = mix(c,c*c*(3.-2.*c),.34);
+  c = mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.06);
+  float v = length((uv-.5)*vec2(1.,.92)); c *= 1.-.36*smoothstep(.38,.8,v);
+  o = vec4(c+(hash(gl_FragCoord.xy+fract(time))-.5)*.012,1.);
 }`;
