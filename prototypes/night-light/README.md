@@ -5,12 +5,15 @@ the pointer's light passes. It is not linked from the site or part of its build.
 
 View it with `python3 -m http.server` in this folder.
 
-- Each island is a section of the site: observatory for publications, workshop
-  for projects, greenhouse for experience, signal station for contact, and the
-  plaza for the about text. The text lives in `index.html`; `sections.js` links
-  it to the scene. Add a project there with `data-lantern` and it gets a
-  lantern; only the open project's lantern is bright and named. Opening a section
-  softens and dims the other islands.
+- Each island is a section of the site: observatory for research, workshop for
+  projects, greenhouse for experience, signal station for contact, and the plaza
+  for the about text and education. The text lives in `index.html`;
+  `sections.js` links it to the scene.
+- A research item with `data-star` is a star (up to four), a project with
+  `data-lantern` is a lantern. Only the open one is bright and named.
+- `data-note` on a section is the small line under its island's name.
+- Each panel ends with a link to the next section. Items have addresses too,
+  such as `#pynol`. Opening a section softens and dims the other islands.
 - Waking all four islands raises the aurora. Each island also has its own effect:
   a constellation, radio rings, paper lanterns, glowing leaves.
 - `upscale.py` enlarges `public/prototype-art/research-world.png` with
