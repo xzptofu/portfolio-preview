@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Rebuild the illustration at twice its size with Real-ESRGAN (BSD-3-Clause).
+"""Rebuild the illustration at up to four times its size with Real-ESRGAN (BSD-3-Clause).
 
 Needs torch, numpy and opencv-python-headless, plus weights from
 https://github.com/xinntao/Real-ESRGAN/releases
-    python upscale.py weights.pth input.png output.png [--crop x y w h]
+    python upscale.py weights.pth input.png output.png [--scale 3] [--crop x y w h]
 """
 import argparse
 import cv2
@@ -54,6 +54,7 @@ class Net(nn.Module):
 
 ap = argparse.ArgumentParser()
 ap.add_argument("weights"), ap.add_argument("input"), ap.add_argument("output")
+ap.add_argument("--scale", type=int, default=3, choices=(2, 3, 4))
 ap.add_argument("--crop", type=int, nargs=4)
 args = ap.parse_args()
 
@@ -61,22 +62,23 @@ state = torch.load(args.weights, map_location="cpu", weights_only=True)["params_
 net = Net(1 + max(int(k.split(".")[1]) for k in state if k.startswith("body.")))
 net.load_state_dict(state)
 net.eval()
+k = args.scale
 img = cv2.imread(args.input)[:, :, :3]
 if args.crop:
     x, y, w, h = args.crop
     img = img[y:y + h, x:x + w]
 h, w = img.shape[:2]
 src = torch.from_numpy(img[:, :, ::-1].copy()).permute(2, 0, 1)[None].float() / 255
-out = np.zeros((h * 2, w * 2, 3), np.uint8)
+out = np.zeros((h * k, w * k, 3), np.uint8)
 tile, pad = 192, 16
 with torch.inference_mode():
     for y in range(0, h, tile):
         for x in range(0, w, tile):
             y0, x0, y1, x1 = max(0, y - pad), max(0, x - pad), min(h, y + tile + pad), min(w, x + tile + pad)
             big = net(src[:, :, y0:y1, x0:x1])[0].clamp(0, 1).permute(1, 2, 0).numpy()[:, :, ::-1]
-            half = cv2.resize(big, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
-            th, tw = min(tile, h - y) * 2, min(tile, w - x) * 2
-            oy, ox = (y - y0) * 2, (x - x0) * 2
-            out[y * 2:y * 2 + th, x * 2:x * 2 + tw] = np.round(half[oy:oy + th, ox:ox + tw] * 255)
+            part = cv2.resize(big, ((x1 - x0) * k, (y1 - y0) * k), interpolation=cv2.INTER_AREA)
+            th, tw = min(tile, h - y) * k, min(tile, w - x) * k
+            oy, ox = (y - y0) * k, (x - x0) * k
+            out[y * k:y * k + th, x * k:x * k + tw] = np.round(part[oy:oy + th, ox:ox + tw] * 255)
         print(f"{min(h, y + tile)}/{h}", flush=True)
 cv2.imwrite(args.output, out)

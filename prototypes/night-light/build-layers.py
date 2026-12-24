@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Split the research-world illustration into the layers the shader needs.
 
-Needs numpy and opencv-contrib-python-headless, and the doubled illustration that
+Needs numpy and opencv-contrib-python-headless, and the enlarged illustration that
 upscale.py makes:
-    python prototypes/night-light/build-layers.py world-2x.png
+    python prototypes/night-light/build-layers.py world-3x.png
 
-assets/back.webp      sea and sky, with the islands painted out
-assets/front.webp     the islands, with alpha, at the original size
-assets/front-2x.webp  the same at twice the size
-assets/maps.png    R lamp glow, G water brightness, B distance along the water
+assets/back*.webp   sea and sky, with the islands painted out
+assets/front*.webp  the islands, with alpha
+                    (no suffix: original size; -2x, -3x: enlarged)
+assets/maps.png     R lamp glow, G water brightness, B distance along the water
 """
 import sys
 from pathlib import Path
@@ -81,33 +81,41 @@ for i in range(1, n):
         mask[labels == i] = 1
 alpha = cv2.GaussianBlur(mask.astype(np.float32), (0, 0), 0.8)
 
-# Paint the islands out: fill from coarse to fine so the hole stays smooth.
+def paint_out(picture, hole):
+    """Fill from coarse to fine so the hole stays smooth."""
+    keep = 1 - hole.astype(np.float32)
+    levels = [(picture.astype(np.float32) * keep[..., None], keep)]
+    while min(levels[-1][1].shape) > 4:
+        c, k = levels[-1]
+        levels.append((cv2.pyrDown(c), cv2.pyrDown(k)))
+    cur = levels[-1][0] / np.maximum(levels[-1][1], 1e-3)[..., None]
+    for c, k in reversed(levels[:-1]):
+        cur = cv2.pyrUp(cur, dstsize=(k.shape[1], k.shape[0]))
+        a = np.clip(k, 0, 1)[..., None]
+        cur = np.where(a > 1e-3, c + cur * (1 - a), cur)
+    return np.clip(cur, 0, 255).astype(np.uint8)
+
+
 leftover = ((inside > 0) & (b - g < 28) & (water < 0.1)).astype(np.uint8)
-keep = (cv2.dilate(mask | leftover, np.ones((11, 11))) == 0).astype(np.float32)
-fill = img.astype(np.float32)
-levels = [(fill * keep[..., None], keep)]
-while min(levels[-1][1].shape) > 4:
-    c, k = levels[-1]
-    levels.append((cv2.pyrDown(c), cv2.pyrDown(k)))
-cur = levels[-1][0] / np.maximum(levels[-1][1], 1e-3)[..., None]
-for c, k in reversed(levels[:-1]):
-    cur = cv2.pyrUp(cur, dstsize=(k.shape[1], k.shape[0]))
-    a = np.clip(k, 0, 1)[..., None]
-    cur = np.where(a > 1e-3, c / np.maximum(a, 1e-3) * a + cur * (1 - a), cur)
-back = np.clip(cur, 0, 255).astype(np.uint8)
+hole = cv2.dilate(mask | leftover, np.ones((11, 11)))
 
 # Lamps: warm, bright pixels, spread into a halo.
 value, sat = np.maximum(np.maximum(r, g), b), (r - b) / np.maximum(r, 1)
 hot = np.clip((value - 205) / 45, 0, 1) * np.clip((sat - 0.38) / 0.2, 0, 1) * mask
 halo = 0.55 * hot + 1.6 * cv2.GaussianBlur(hot, (0, 0), 7) + 2.6 * cv2.GaussianBlur(hot, (0, 0), 24)
 
-# Sharpen the outline at the doubled size: inside a narrow band around the old
-# edge, let the doubled picture decide what is island and what is sea.
-plain = cv2.resize(img, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
-big = cv2.addWeighted(cv2.imread(sys.argv[1])[:, :, :3], 0.85, plain, 0.15, 0)
-soft = cv2.resize(cv2.GaussianBlur(mask.astype(np.float32), (0, 0), 1.0), None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
-fine = cv2.ximgproc.guidedFilter(big, soft, 6, 40) if hasattr(cv2, "ximgproc") else soft
-alpha2 = np.clip((fine - 0.5) * 2.6 + 0.5, 0, 1)
+# Sharpen the outline at the enlarged size: inside a narrow band around the old
+# edge, let the enlarged picture decide what is island and what is sea.
+K = 3
+size = (w * K, h * K)
+plain = cv2.resize(img, size, interpolation=cv2.INTER_CUBIC)
+big = cv2.addWeighted(cv2.imread(sys.argv[1])[:, :, :3], 0.9, plain, 0.1, 0)
+soft = cv2.resize(cv2.GaussianBlur(mask.astype(np.float32), (0, 0), 1.0), size, interpolation=cv2.INTER_CUBIC)
+big_alpha = np.clip((cv2.ximgproc.guidedFilter(big, soft, 9, 40) - 0.5) * 3 + 0.5, 0, 1)
+twice = (w * 2, h * 2)
+mid = cv2.resize(big, twice, interpolation=cv2.INTER_AREA)
+mid_alpha = cv2.resize(big_alpha, twice, interpolation=cv2.INTER_AREA)
+back = paint_out(mid, cv2.resize(hole, twice, interpolation=cv2.INTER_NEAREST))
 
 
 def island(colour, alpha):
@@ -122,7 +130,9 @@ def island(colour, alpha):
 maps = np.dstack([along * 255, np.clip(water, 0, 1) * 255, np.clip(halo, 0, 1) * 255]).astype(np.uint8)
 quality = [cv2.IMWRITE_WEBP_QUALITY, 88]
 out.mkdir(exist_ok=True)
-cv2.imwrite(str(out / "back.webp"), back, quality)
+cv2.imwrite(str(out / "back.webp"), cv2.resize(back, (w, h), interpolation=cv2.INTER_AREA), quality)
+cv2.imwrite(str(out / "back-2x.webp"), back, quality)
 cv2.imwrite(str(out / "front.webp"), island(img, alpha), quality)
-cv2.imwrite(str(out / "front-2x.webp"), island(big, alpha2), quality)
+cv2.imwrite(str(out / "front-2x.webp"), island(mid, mid_alpha), quality)
+cv2.imwrite(str(out / "front-3x.webp"), island(big, big_alpha), quality)
 cv2.imwrite(str(out / "maps.png"), maps)

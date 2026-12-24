@@ -142,7 +142,7 @@ async function start() {
   }
   const noise = texture(N, N, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bytes, { wrap: gl.REPEAT, mips: true });
 
-  const small = innerWidth < 700;
+  const small = innerWidth < 700 && matchMedia("(pointer: coarse)").matches;
   const vel = target(224, 147), prs = target(224, 147), div = target(224, 147);
   const dye = small ? target(768, 504, { mips: true }) : target(1152, 756, { mips: true }), awake = target(448, 294, { mips: true });
   const SW = 64, SH = small ? 24 : 48;
@@ -187,7 +187,7 @@ async function start() {
   let ringNext = 0;
   const ring = (at, strength) => { rings[ringNext++ % 4] = { at: [...at], born: clock, strength }; };
   let time = 0, clock = 0, power = 0, aurora = 0, release = 0, landed = false, pointer = null, pointerAt = -99, view = viewSize(1);
-  let scale = Math.min(devicePixelRatio || 1, 2);
+  let ideal = Math.min(2, Math.max(small ? 1 : 1.5, devicePixelRatio || 1)), scale = ideal;
   const LAND = 2.3;
 
   // The picture is drawn in high range, then bloom is gathered at falling sizes.
@@ -348,26 +348,40 @@ async function start() {
     placeButtons([cam.c[0] + cam.tilt[0], cam.c[1] + cam.tilt[1]], view);
   }
 
-  // Start with the light picture, then swap in the detailed one where it can be seen.
-  if (!small && gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 4096) load("assets/front-2x.webp", "none").then((img) => {
-    const old = front;
-    front = texture(0, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img, { mips: true });
-    gl.deleteTexture(old);
-    window.nightLight.detailed = true;
+  // Start with the light pictures, then swap in detailed ones as they arrive.
+  const swap = (name, set) => load(`assets/${name}`, "none").then((img) => {
+    const fresh = texture(0, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img, { mips: true });
+    gl.deleteTexture(set(fresh));
+    img.close();
+    settleUntil = performance.now() + 1500;
     if (still) draw();
-  }).catch((err) => console.warn("Keeping the smaller picture.", err));
+  });
+  const roomy = gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 8192 && !small;
+  Promise.all([
+    swap(roomy ? "front-3x.webp" : "front-2x.webp", (t) => { const old = front; front = t; return old; }),
+    swap("back-2x.webp", (t) => { const old = back; back = t; return old; }),
+  ]).then(() => { window.nightLight.detailed = true; }).catch((err) => console.warn("Keeping the smaller pictures.", err));
 
-  // Lower the resolution when frames run long, so slower machines stay smooth.
-  let before = 0, slow = 0, frames = 0;
+  // Give up sharpness only when frames stay slow, and take it back when they recover.
+  // The median ignores single hitches such as a picture being swapped in.
+  let before = 0, settleUntil = performance.now() + 4000, gaps = [], calm = 0, retries = 2;
+  const lowest = Math.max(1, ideal * .7);
+  function tune(now, gap) {
+    if (now < settleUntil || gap > .25) { gaps = []; return; }
+    if (gaps.push(gap) < 90) return;
+    const median = gaps.sort((a, b) => a - b)[45];
+    gaps = [];
+    if (median > 1 / 36 && scale > lowest) { scale = Math.max(lowest, scale * .85); calm = 0; }
+    else if (median < 1 / 50 && scale < ideal && ++calm > 3 && retries > 0) { scale = ideal; calm = 0; retries--; }
+    else return;
+    settleUntil = now + 500;
+    resize();
+  }
   function frame(now) {
     const gap = (now - before) / 1000; before = now;
     simulate(Math.min(1 / 30, Math.max(1 / 240, gap)));
     draw();
-    if (gap < .25) { slow += gap; frames++; }
-    if (frames === 45) {
-      if (slow / frames > 1 / 42 && scale > .6) { scale = Math.max(.6, scale * .82); resize(); }
-      slow = frames = 0;
-    }
+    tune(now, gap);
     if (!window.nightLight.paused) requestAnimationFrame(frame);
   }
   // For screenshots and tests: step the scene by an exact amount of time.
