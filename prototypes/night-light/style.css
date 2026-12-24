@@ -25,6 +25,7 @@ h1{margin:0;font-size:clamp(46px,5.4vw,84px);font-weight:380;line-height:.95;let
 #labels{position:fixed;z-index:1;inset:0;overflow:hidden;transition:opacity 1.2s}
 body:not(.landed) #labels{opacity:0}
 .place,.mark{position:absolute;left:0;top:0;white-space:nowrap;color:var(--ink);text-shadow:0 0 4px #050b1a,0 1px 12px #050b1a,0 0 22px #050b1a}
+.place,.mark{will-change:transform}
 .place{padding:9px 14px;font-size:21px;font-weight:500;line-height:1.2;text-decoration:none;transition:opacity .6s}
 .place::after{content:"";display:block;height:1px;margin-top:4px;background:currentColor;transform:scaleX(0);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
 .place.hot::after,.place:hover::after{transform:none}
@@ -66,6 +67,8 @@ summary .meta{display:block;margin:2px 0 0!important}
 summary:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 details>p:not(.links){margin-top:-3px}
 details>.links{margin-bottom:6px!important}
+
+.meter{position:fixed;z-index:5;left:12px;bottom:12px;padding:4px 10px;border-radius:4px;background:#050b1ae0;font:14px/1.5 ui-monospace,monospace;pointer-events:none}
 
 .flat::before{content:"";position:fixed;inset:0 0 auto;height:230px;background:linear-gradient(#071024cc 40%,#07102400);pointer-events:none}
 @media(max-width:1160px){.name{left:max(18%,160px);width:290px}h1{font-size:50px}}
