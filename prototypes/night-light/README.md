@@ -18,6 +18,9 @@ View it with `python3 -m http.server` in this folder.
 - `build-layers.py` splits the result into the layers in `assets/`.
 - The page starts with the original-size pictures, then swaps in larger ones:
   double size on phones, triple size elsewhere.
-- Resolution drops only while frames stay slow, and comes back afterwards.
+- Aurora, reflections and mist are drawn on a canvas 0.4 times the size, and the
+  sharp drawing goes over them. That is where most of the speed comes from.
+- The picture is drawn smaller only while frames stay late, and larger again
+  afterwards. Press F for the frame rate and the size being drawn.
 - With reduced motion the page draws one still frame. Without WebGL2 it shows
   the painted layers.

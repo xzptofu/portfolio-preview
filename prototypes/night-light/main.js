@@ -52,7 +52,7 @@ async function start() {
     return { p, u };
   }
   const P = {};
-  for (const k of ["splat", "advect", "curl", "divergence", "pressure", "project", "wake", "sparks", "scene", "bright", "down", "up", "grade"]) P[k] = program(SHADERS.vert, SHADERS[k]);
+  for (const k of ["splat", "advect", "curl", "divergence", "pressure", "project", "wake", "sparks", "cloudy", "soft", "scene", "bright", "down", "up", "grade"]) P[k] = program(SHADERS.vert, SHADERS[k]);
   P.points = program(SHADERS.pointVert, SHADERS.pointFrag);
   P.lanterns = program(SHADERS.lanternVert, SHADERS.lanternFrag);
 
@@ -70,7 +70,7 @@ async function start() {
   }
   function target(w, h, opts = {}, internal = gl.RGBA16F, type = gl.HALF_FLOAT, data = null) {
     const make = () => {
-      const tex = texture(w, h, internal, gl.RGBA, type, data, opts), fb = gl.createFramebuffer();
+      const tex = texture(w, h, internal, { [gl.R16F]: gl.RED, [gl.RG16F]: gl.RG }[internal] ?? gl.RGBA, type, data, opts), fb = gl.createFramebuffer();
       gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
       return { tex, fb };
@@ -98,8 +98,9 @@ async function start() {
   const noise = texture(N, N, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bytes, { wrap: gl.REPEAT, mips: true });
 
   const small = innerWidth < 700 && matchMedia("(pointer: coarse)").matches;
-  const vel = target(224, 147), prs = target(224, 147), div = target(224, 147);
-  const dye = small ? target(768, 504, { mips: true }) : target(1152, 756, { mips: true }), awake = target(448, 294, { mips: true });
+  const vel = target(224, 147, {}, gl.RG16F), prs = target(224, 147, {}, gl.R16F), div = target(224, 147, {}, gl.R16F);
+  const dye = small ? target(768, 504, { mips: true }, gl.R16F) : target(1024, 672, { mips: true }, gl.R16F);
+  const awake = target(448, 294, { mips: true }, gl.R16F), cloudy = target(1024, 1024, { mips: true, wrap: gl.REPEAT }, gl.R16F);
   const SW = 64, SH = small ? 24 : 48;
   const init = Float32Array.from({ length: SW * SH * 4 }, () => Math.random());
   const sparks = target(SW, SH, { filter: gl.NEAREST }, gl.RGBA32F, gl.FLOAT, init);
@@ -137,31 +138,42 @@ async function start() {
   }
   function mip(t) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.a.tex); gl.generateMipmap(gl.TEXTURE_2D); }
 
+  gl.bindVertexArray(quad); pass(P.cloudy, cloudy, { noise }); mip(cloudy);
+
   // State
   const head = [...MOON], last = [...MOON], cam = { c: [.5, .1], z: 1.5, tilt: [0, 0] };
   const isles = [0, 0, 0, 0], focus = [.5, .5, 0, 1], ships = [], rings = Array.from({ length: 4 }, () => ({ at: [0, 0], born: -99, strength: 0 }));
   let ringNext = 0;
   const ring = (at, strength) => { rings[ringNext++ % 4] = { at: [...at], born: clock, strength }; };
   let time = 0, clock = 0, power = 0, aurora = 0, release = 0, landed = false, held = false, framed = [.5, .5], pointer = null, pointerAt = -99, view = viewSize(1);
-  let ideal = Math.min(2, Math.max(small ? 1 : 1.5, devicePixelRatio || 1)), scale = ideal;
+  const density = () => Math.min(2, Math.max(small ? 1 : 1.5, devicePixelRatio || 1));
+  let quality = 1; // share of the window's own sharpness the picture is drawn at
   const LAND = 2.3;
 
-  // The picture is drawn in high range, then bloom is gathered at falling sizes.
-  let hdr = null, levels = [];
-  const drop = (t) => { for (const s of [t.a, t.b]) if (s) { gl.deleteTexture(s.tex); gl.deleteFramebuffer(s.fb); } };
-  function surface(w, h) {
-    const tex = texture(w, h, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, null), fb = gl.createFramebuffer();
+  // The picture is drawn in high range, then bloom is gathered at falling sizes. The
+  // canvas keeps the window's sharpness; only the buffers behind it change with speed.
+  let hdr = null, soft = null, levels = [];
+  const drop = ({ fb, tex }) => { gl.deleteFramebuffer(fb); tex.forEach((t) => gl.deleteTexture(t)); };
+  function surface(w, h, internal, format, type, count = 1) {
+    w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
+    const tex = Array.from({ length: count }, () => texture(w, h, internal, format, type, null)), fb = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-    return { w, h, a: { tex, fb } };
+    tex.forEach((t, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0));
+    gl.drawBuffers(tex.map((_, i) => gl.COLOR_ATTACHMENT0 + i));
+    return { w, h, tex, fb };
+  }
+  function buffers() {
+    if (hdr) [hdr, soft, ...levels].forEach(drop);
+    const w = canvas.width * quality, h = canvas.height * quality, bright = [gl.R11F_G11F_B10F, gl.RGB, gl.HALF_FLOAT];
+    hdr = surface(w, h, ...bright);
+    soft = surface(w * .4, h * .4, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, 2);
+    levels = [];
+    for (let k = 4; levels.length < 5 && Math.min(w, h) / k > 6; k *= 2) levels.push(surface(w / k, h / k, ...bright));
   }
   function resize() {
-    canvas.width = Math.max(1, Math.round(innerWidth * scale));
-    canvas.height = Math.max(1, Math.round(innerHeight * scale));
-    if (hdr) [hdr, ...levels].forEach(drop);
-    hdr = surface(canvas.width, canvas.height);
-    levels = [];
-    for (let w = canvas.width >> 1, h = canvas.height >> 1; levels.length < 6 && Math.min(w, h) > 6; w >>= 1, h >>= 1) levels.push(surface(w, h));
+    canvas.width = Math.max(1, Math.round(innerWidth * density()));
+    canvas.height = Math.max(1, Math.round(innerHeight * density()));
+    buffers();
   }
   addEventListener("resize", resize); resize();
   const toWorld = ([x, y]) => [cam.c[0] + (x - .5) * view[0], cam.c[1] + (y - .5) * view[1]];
@@ -228,7 +240,7 @@ async function start() {
     }
     pass(P.curl, vel, { vel: vel.a.tex, px, dt });
     pass(P.divergence, div, { vel: vel.a.tex, px });
-    for (let i = 0; i < 14; i++) pass(P.pressure, prs, { prs: prs.a.tex, div: div.a.tex, px });
+    for (let i = 0; i < 10; i++) pass(P.pressure, prs, { prs: prs.a.tex, div: div.a.tex, px });
     pass(P.project, vel, { vel: vel.a.tex, prs: prs.a.tex, px });
     pass(P.advect, vel, { vel: vel.a.tex, src: vel.a.tex, dt, fade: Math.exp(-dt * .75) });
     pass(P.advect, dye, { vel: vel.a.tex, src: dye.a.tex, dt, fade: Math.exp(-dt * .8) });
@@ -315,32 +327,35 @@ async function start() {
     }
   }
   function onto(dst) {
-    gl.bindFramebuffer(gl.FRAMEBUFFER, dst ? dst.a.fb : null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, dst ? dst.fb : null);
     gl.viewport(0, 0, dst ? dst.w : canvas.width, dst ? dst.h : canvas.height);
   }
   function post(prog, dst, src, more) {
-    use(prog, { src: src.a.tex, px: [1 / src.w, 1 / src.h], ...more });
+    use(prog, { src: src.tex[0], px: [1 / src.w, 1 / src.h], ...more });
     onto(dst);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   function draw() {
     const camera = { centre: cam.c, view, time };
-    onto(hdr);
-    gl.bindVertexArray(quad); gl.disable(gl.BLEND);
-    use(P.scene, { ...camera, back, front, maps, noise, dye: dye.a.tex, awake: awake.a.tex, tilt: cam.tilt, head, power, aurora, isles, focus, mark: SITE.star ? [...SITE.star.at, SITE.star.glow, 0] : [0, 0, 0, 0],
+    const scene = { ...camera, back, front, maps, noise, cloudy: cloudy.a.tex, dye: dye.a.tex, awake: awake.a.tex, tilt: cam.tilt, head, power, aurora, isles, focus,
+      mark: SITE.star ? [...SITE.star.at, SITE.star.glow, 0] : [0, 0, 0, 0],
       texel: [view[0] / hdr.w, view[1] / hdr.h], veil: still ? 0 : Math.max(0, 1 - clock / 2.6),
-      rings: rings.flatMap((r) => { const age = clock - r.born; return [r.at[0], r.at[1], age * .34, r.strength * Math.exp(-age * 1.15)]; }) });
+      rings: rings.flatMap((r) => { const age = clock - r.born; return [r.at[0], r.at[1], age * .34, r.strength * Math.exp(-age * 1.15)]; }) };
+    gl.bindVertexArray(quad); gl.disable(gl.BLEND);
+    use(P.soft, scene); onto(soft);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    use(P.scene, { ...scene, softLight: soft.tex[0], softAir: soft.tex[1] }); onto(hdr);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.BLEND);
     if (ships.length) {
       ships.sort((a, b) => a.size - b.size).forEach((s, i) => lanterns.set([s.x + cam.tilt[0] * 1.3, s.y + cam.tilt[1] * 1.3, s.size, Math.max(0, Math.min(1, s.age * .8)) * Math.min(1, (s.y + .42) * 6) * s.fade, s.bright, s.way / 6.3 % 1], i * 6));
       gl.bindVertexArray(fleet); gl.bindBuffer(gl.ARRAY_BUFFER, lanternBuffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, lanterns);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      use(P.lanterns, { ...camera, size: canvas.height / view[1] * .085 });
+      use(P.lanterns, { ...camera, size: hdr.h / view[1] * .085 });
       gl.drawArrays(gl.POINTS, 0, ships.length);
     }
     gl.bindVertexArray(none); gl.blendFunc(gl.ONE, gl.ONE);
-    use(P.points, { ...camera, src: sparks.a.tex, awake: awake.a.tex, size: canvas.height / 420 });
+    use(P.points, { ...camera, src: sparks.a.tex, awake: awake.a.tex, size: hdr.h / 420 });
     gl.drawArrays(gl.POINTS, 0, SW * SH);
     gl.bindVertexArray(quad); gl.disable(gl.BLEND);
     post(P.bright, levels[0], hdr);
@@ -348,7 +363,7 @@ async function start() {
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
     for (let i = levels.length - 1; i > 0; i--) post(P.up, levels[i - 1], levels[i]);
     gl.disable(gl.BLEND);
-    post(P.grade, null, hdr, { bloom: levels[0].a.tex, time });
+    post(P.grade, null, hdr, { bloom: levels[0].tex[0], time });
     // Names ride on what they belong to: islands and lanterns lean with the light, stars against it
     const near = [cam.c[0] - cam.tilt[0], cam.c[1] - cam.tilt[1]];
     for (const { el, label } of places) SITE.put(el, ...label, near, view);
@@ -364,39 +379,79 @@ async function start() {
   }
 
   // Start with the light pictures, then swap in detailed ones as they arrive.
-  const swap = (name, set) => load(`assets/${name}`, "none").then((img) => {
-    const fresh = texture(0, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img, { mips: true });
+  // A large picture goes to the graphics card in strips, so no single frame has to wait for it.
+  const pause = () => new Promise((done) => setTimeout(done, 12));
+  const swap = async (name, set) => {
+    const img = await load(`assets/${name}`, "none"), { width: w, height: h } = img, fresh = gl.createTexture(), strip = still ? h : 192;
+    gl.bindTexture(gl.TEXTURE_2D, fresh);
+    gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(Math.max(w, h))) + 1, gl.RGBA8, w, h);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE);
+    for (let y = 0; y < h; y += strip) {
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fresh);
+      gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, w, Math.min(strip, h - y), gl.RGBA, gl.UNSIGNED_BYTE, img);
+      gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+      await pause();
+    }
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fresh);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    await pause();
     gl.deleteTexture(set(fresh));
     img.close();
-    settleUntil = performance.now() + 1500;
+    settleUntil = Math.max(settleUntil, performance.now() + 300);
     if (still) draw();
-  });
+  };
   const roomy = gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 8192 && !small;
   Promise.all([
     swap(roomy ? "front-3x.webp" : "front-2x.webp", (t) => { const old = front; front = t; return old; }),
     swap("back-2x.webp", (t) => { const old = back; back = t; return old; }),
   ]).then(() => { window.nightLight.detailed = true; }).catch((err) => console.warn("Keeping the smaller pictures.", err));
 
-  // Give up sharpness only when frames stay slow, and take it back when they recover.
-  // The median ignores single hitches such as a picture being swapped in.
-  let before = 0, settleUntil = performance.now() + 4000, gaps = [], calm = 0, retries = 2;
-  const lowest = Math.max(1, ideal * .7);
+  // Hold 60 frames a second: when frames keep arriving late, draw the picture a little
+  // smaller; when there is time to spare, try larger again. If drawing smaller does not
+  // help, size is not what is slow (a power-saving limit, say), so sharpness comes back.
+  let before = 0, pace = 1 / 60, settleUntil = performance.now() + 1200, gaps = [], calm = 0, tries = 2, raised = false, atFull = 0, tuning = true;
   function tune(now, gap) {
-    if (now < settleUntil || gap > .25) { gaps = []; return; }
-    if (gaps.push(gap) < 90) return;
-    const median = gaps.sort((a, b) => a - b)[45];
+    if (!tuning || now < settleUntil || gap > .25) { gaps = []; return; }
+    if (gaps.push(gap) < 40) return;
+    const late = gaps.filter((g) => g > 1 / 48).length / 40, typical = gaps.sort((a, b) => a - b)[20], lowest = Math.max(.5, 1 / density());
     gaps = [];
-    if (median > 1 / 36 && scale > lowest) { scale = Math.max(lowest, scale * .85); calm = 0; }
-    else if (median < 1 / 50 && scale < ideal && ++calm > 3 && retries > 0) { scale = ideal; calm = 0; retries--; }
-    else return;
-    settleUntil = now + 500;
-    resize();
+    if (late > .2) {
+      calm = 0;
+      if (raised) { tries--; raised = false; } // larger was too much; do not ask too often
+      if (quality === 1) atFull = typical;
+      if (quality > lowest) quality = Math.max(lowest, quality * .84);
+      else if (atFull && typical > atFull * .9) { quality = 1; tuning = false; }
+      else return;
+    } else {
+      if (++calm >= 3) raised = false;
+      if (late > .05 || quality === 1 || !tries || calm < 8) return;
+      quality = Math.min(1, quality / .84); calm = 0; raised = true;
+    }
+    settleUntil = now + 250;
+    buffers();
+  }
+  // Press F for the frame rate and the size being drawn.
+  let meter = null, counted = 0, since = 0;
+  addEventListener("keydown", (e) => {
+    if (e.key.toLowerCase() !== "f" || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (meter) { meter.remove(); meter = null; return; }
+    meter = document.createElement("div"); meter.className = "meter"; meter.textContent = "…";
+    document.body.append(meter); counted = 0; since = performance.now();
+  });
+  function count(now) {
+    counted++;
+    if (now - since < 500) return;
+    if (meter) meter.textContent = `${Math.round(counted * 1000 / (now - since))} fps · ${hdr.w}×${hdr.h} · ${Math.round(quality * 100)}%`;
+    counted = 0; since = now;
   }
   function frame(now) {
     const gap = (now - before) / 1000; before = now;
-    simulate(Math.min(1 / 30, Math.max(1 / 240, gap)));
+    if (gap < .25) pace += (Math.min(gap, 1 / 20) - pace) * .2; // even steps look smoother than exact ones
+    simulate(Math.max(1 / 240, pace));
     draw();
-    tune(now, gap);
+    tune(now, gap); count(now);
     if (!window.nightLight.paused) requestAnimationFrame(frame);
   }
   // For screenshots and tests: step the scene by an exact amount of time.
