@@ -107,16 +107,16 @@ precision highp float; in float glow; out vec4 o;
 void main(){ float d = length(gl_PointCoord-.5)*2.; float g = exp(-d*d*5.)*step(d,1.);
   o = vec4(vec3(1.,.78,.42)*g*glow*1.1,0.); }`;
 
-// Paper lanterns let go from the workshop: xy world position, z size, w brightness.
+// Paper lanterns let go from the workshop. a: xy world position, z size, w opacity; b: brightness, seed.
 SHADERS.lanternVert = `#version 300 es
 precision highp float;
-in vec4 a; uniform vec2 centre, view; uniform float size; out float glow; out float seed;
+in vec4 a; in vec2 b; uniform vec2 centre, view; uniform float size; out float glow, seed, bright;
 void main(){
   vec2 q = (a.xy-centre)/view;
-  gl_Position = vec4(q.x*2.,-q.y*2.,0.,1.); gl_PointSize = size*a.z; glow = a.w; seed = fract(a.z*917.);
+  gl_Position = vec4(q.x*2.,-q.y*2.,0.,1.); gl_PointSize = size*a.z; glow = a.w; bright = b.x; seed = b.y;
 }`;
 SHADERS.lanternFrag = `#version 300 es
-precision highp float; in float glow, seed; uniform float time; out vec4 o;
+precision highp float; in float glow, seed, bright; uniform float time; out vec4 o;
 void main(){
   vec2 p = (gl_PointCoord-.5)*vec2(4.4,4.4); // the body spans about -1..1
   float tilt = .10*sin(time*.9+seed*20.); p = mat2(cos(tilt),-sin(tilt),sin(tilt),cos(tilt))*p;
@@ -126,7 +126,7 @@ void main(){
   float ribs = 1.-.16*smoothstep(.86,1.,abs(sin(p.x/max(halfW,.1)*4.7)));
   vec3 c = mix(vec3(.62,.20,.07),vec3(1.7,1.05,.45),flame)*ribs*(.9+.1*sin(time*8.+seed*50.));
   float halo = exp(-dot(p,p)*.9)*.20*smoothstep(2.2,1.2,length(p));
-  o = vec4((c*body+vec3(1.,.55,.22)*halo)*glow, body*glow);
+  o = vec4((c*body+vec3(1.,.55,.22)*halo*bright)*bright*glow, body*glow);
 }`;
 
 SHADERS.scene = `#version 300 es
@@ -136,6 +136,7 @@ const float ASPECT = 1672./941.;
 uniform sampler2D back, front, maps, dye, awake, noise;
 uniform vec2 centre, view, tilt, head, texel; uniform float time, power, aurora, veil;
 uniform vec4 isles; // how awake: observatory, signal, workshop, greenhouse
+uniform vec4 focus; // the chosen place: xy, strength, size
 uniform vec4 mark; // the named star: xy, brightness
 uniform vec4 rings[4]; // light rings: xy, radius, strength
 const vec2 K = vec2(ASPECT,1.);
@@ -262,9 +263,12 @@ void main(){
   float mist = max(smoothstep(.47,.78,w2)*smoothstep(.12,.55,p.y)*.62, side*smoothstep(.1,.3,p.y)*(.35+.5*w));
   c = mix(c,haze(glow,p.y,skyglow),mist);
 
+  c *= 1.-.30*focus.z*smoothstep(.12,.32,p.y); // the sea steps back too
+
   // Islands
   float inside = step(0.,pf.x)*step(pf.x,1.)*step(0.,pf.y)*step(pf.y,1.);
-  vec4 f = texture(front,pf,-.7)*vec4(1.,1.,1.,inside); vec4 m = texture(maps,pf)*inside;
+  float away = focus.z*smoothstep(1.,1.4,length((pf-focus.xy-vec2(0.,.055)*focus.w)/(vec2(.20,.195)*focus.w)));
+  vec4 f = texture(front,pf,-.7+away*3.2)*vec4(1.,1.,1.,inside); vec4 m = texture(maps,pf)*inside;
   // The water map is coarse; the detailed picture says where each strand runs.
   float strand = clamp((f.b-f.r-.16)/.30,0.,1.)*clamp((f.g-.30)/.40,0.,1.);
   m.g = mix(m.g,smoothstep(.02,.3,m.g)*strand,f.a);
@@ -301,8 +305,9 @@ void main(){
   float s1 = N(vec2(m.b*3.4-time*.17,pf.x*3.1+pf.y*2.3)), s2 = N(vec2(m.b*8.-time*.36,.4+pf.x*7.));
   float pulse = smoothstep(.42,.8,s1*.6+s2*.55)*(1.+isles.y*.9);
   isl += m.g*vec3(.30,.72,1.)*(.08+.85*pulse)*(.45+.6*lit);
+  isl = mix(isl,mix(vec3(lum(isl)),isl,.55)*vec3(.27,.32,.46),away);
   c = mix(c,isl,f.a);
-  c += (1.-f.a)*m.g*vec3(.30,.72,1.)*pulse*.5;
+  c += (1.-f.a)*m.g*vec3(.30,.72,1.)*pulse*.5*(1.-away*.7);
 
   // Rings of light from the landing and from clicks
   for(int i=0;i<4;i++) if(rings[i].w>.003){

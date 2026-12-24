@@ -42,7 +42,7 @@ async function start() {
       if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
       gl.attachShader(p, sh);
     }
-    gl.bindAttribLocation(p, 0, "a"); gl.linkProgram(p);
+    gl.bindAttribLocation(p, 0, "a"); gl.bindAttribLocation(p, 1, "b"); gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
     const u = {};
     for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) {
@@ -105,11 +105,12 @@ async function start() {
   const sparks = target(SW, SH, { filter: gl.NEAREST }, gl.RGBA32F, gl.FLOAT, init);
 
   const quad = gl.createVertexArray(), none = gl.createVertexArray(), fleet = gl.createVertexArray();
-  const FLEET = small ? 20 : 44, lanterns = new Float32Array((FLEET + 12) * 4), lanternBuffer = gl.createBuffer();
+  const FLEET = small ? 20 : 44, lanterns = new Float32Array((FLEET + 12) * 6), lanternBuffer = gl.createBuffer();
   gl.bindVertexArray(fleet);
   gl.bindBuffer(gl.ARRAY_BUFFER, lanternBuffer);
   gl.bufferData(gl.ARRAY_BUFFER, lanterns.byteLength, gl.DYNAMIC_DRAW);
-  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 24, 0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 24, 16);
   gl.bindVertexArray(quad);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -138,7 +139,7 @@ async function start() {
 
   // State
   const head = [...MOON], last = [...MOON], cam = { c: [.5, .1], z: 1.5, tilt: [0, 0] };
-  const isles = [0, 0, 0, 0], ships = [], rings = Array.from({ length: 4 }, () => ({ at: [0, 0], born: -99, strength: 0 }));
+  const isles = [0, 0, 0, 0], focus = [.5, .5, 0, 1], ships = [], rings = Array.from({ length: 4 }, () => ({ at: [0, 0], born: -99, strength: 0 }));
   let ringNext = 0;
   const ring = (at, strength) => { rings[ringNext++ % 4] = { at: [...at], born: clock, strength }; };
   let time = 0, clock = 0, power = 0, aurora = 0, release = 0, landed = false, held = false, framed = [.5, .5], pointer = null, pointerAt = -99, view = viewSize(1);
@@ -254,14 +255,14 @@ async function start() {
       held = showing;
       if (held) SITE.lanterns.forEach((lantern, i) => {
         if (lantern.ship) ships.splice(ships.indexOf(lantern.ship), 1);
-        ships.push(lantern.ship = { x: .23 + i * .02, y: .68, size: 1.75, age: -i * .22, way: i * 1.9, drift: (i - 1.5) * .003, lantern, bright: 1 });
+        ships.push(lantern.ship = { x: .23 + i * .02, y: .68, size: 1.45, age: -i * .22, way: i * 1.9, drift: (i - 1.5) * .003, lantern, bright: 1, fade: 1 });
       });
     }
     release -= dt;
-    if (isles[2] > .35 && release <= 0 && ships.length < FLEET) {
-      const size = held ? .3 + Math.random() * .3 : .45 + Math.random() ** 2 * 1.05;
-      ships.push({ x: .20 + Math.random() * .13, y: .66 + Math.random() * .04, size, age: 0, way: Math.random() * 6.3, drift: (Math.random() - .25) * .010, bright: 1 });
-      release = (.16 + Math.random() * .34) * (held ? 5 : 1);
+    if (isles[2] > .35 && !held && release <= 0 && ships.length < FLEET) {
+      const size = .45 + Math.random() ** 2 * 1.05;
+      ships.push({ x: .20 + Math.random() * .13, y: .66 + Math.random() * .04, size, age: 0, way: Math.random() * 6.3, drift: (Math.random() - .25) * .010, bright: 1, fade: 1 });
+      release = .16 + Math.random() * .34;
     }
     for (let i = ships.length - 1; i >= 0; i--) {
       const s = ships[i];
@@ -271,15 +272,23 @@ async function start() {
         const [x, y] = s.lantern.at, pull = 1 - Math.exp(-dt * 1.5);
         s.x += (x + Math.sin(clock * .45 + s.way) * .004 - s.x) * pull;
         s.y += (y + Math.sin(clock * .7 + s.way * 2) * .008 - s.y) * pull;
-        s.bright += ((s.lantern.wanted ? 1 : .22) - s.bright) * (1 - Math.exp(-dt * 4));
+        const chosen = s.lantern === (SITE.pointed || SITE.lit), quick = 1 - Math.exp(-dt * 5);
+        s.bright += ((chosen ? 1.1 : .42) - s.bright) * quick;
+        s.size += ((chosen ? 1.75 : 1.35) - s.size) * quick;
         s.lantern.now = [s.x, s.y];
         continue;
       }
       s.bright += (1 - s.bright) * (1 - Math.exp(-dt * 2));
+      s.fade += ((held ? 0 : 1) - s.fade) * (1 - Math.exp(-dt * 2)); // loose ones make way for the projects
       s.y -= dt * (.018 + .030 * s.size) * Math.min(1, .25 + s.age * .35);
       s.x += dt * (s.drift * Math.min(1, s.age * .2) + Math.sin(clock * .5 + s.way) * .004);
       if (s.y < -.42) { ships.splice(i, 1); if (s.lantern) s.lantern.ship = null; }
     }
+    // The chosen place stays sharp; the islands around it soften and dim
+    const spot = places[SITE.chosen];
+    if (spot) for (const i of [0, 1]) focus[i] += (spot.heart[i] - focus[i]) * (focus[2] < .02 ? 1 : 1 - Math.exp(-dt * 2.4));
+    if (spot) focus[3] += ((spot.id === "about" ? .6 : 1) - focus[3]) * (1 - Math.exp(-dt * 2.4));
+    focus[2] += ((spot ? 1 : 0) - focus[2]) * (1 - Math.exp(-dt * 2));
     const { star } = SITE;
     if (star) star.glow += ((SITE.chosen === PUBLICATIONS ? isles[0] * (SITE.lure === star ? 1.5 : 1) : 0) - star.glow) * (1 - Math.exp(-dt * 2.2));
 
@@ -318,13 +327,13 @@ async function start() {
     const camera = { centre: cam.c, view, time };
     onto(hdr);
     gl.bindVertexArray(quad); gl.disable(gl.BLEND);
-    use(P.scene, { ...camera, back, front, maps, noise, dye: dye.a.tex, awake: awake.a.tex, tilt: cam.tilt, head, power, aurora, isles, mark: SITE.star ? [...SITE.star.at, SITE.star.glow, 0] : [0, 0, 0, 0],
+    use(P.scene, { ...camera, back, front, maps, noise, dye: dye.a.tex, awake: awake.a.tex, tilt: cam.tilt, head, power, aurora, isles, focus, mark: SITE.star ? [...SITE.star.at, SITE.star.glow, 0] : [0, 0, 0, 0],
       texel: [view[0] / hdr.w, view[1] / hdr.h], veil: still ? 0 : Math.max(0, 1 - clock / 2.6),
       rings: rings.flatMap((r) => { const age = clock - r.born; return [r.at[0], r.at[1], age * .34, r.strength * Math.exp(-age * 1.15)]; }) });
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.BLEND);
     if (ships.length) {
-      ships.sort((a, b) => a.size - b.size).forEach((s, i) => lanterns.set([s.x + cam.tilt[0] * 1.3, s.y + cam.tilt[1] * 1.3, s.size, Math.max(0, Math.min(1, s.age * .8)) * Math.min(1, (s.y + .42) * 6) * s.bright], i * 4));
+      ships.sort((a, b) => a.size - b.size).forEach((s, i) => lanterns.set([s.x + cam.tilt[0] * 1.3, s.y + cam.tilt[1] * 1.3, s.size, Math.max(0, Math.min(1, s.age * .8)) * Math.min(1, (s.y + .42) * 6) * s.fade, s.bright, s.way / 6.3 % 1], i * 6));
       gl.bindVertexArray(fleet); gl.bindBuffer(gl.ARRAY_BUFFER, lanternBuffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, lanterns);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       use(P.lanterns, { ...camera, size: canvas.height / view[1] * .085 });
@@ -344,7 +353,7 @@ async function start() {
     const near = [cam.c[0] - cam.tilt[0], cam.c[1] - cam.tilt[1]];
     for (const { el, label } of places) SITE.put(el, ...label, near, view);
     for (const { el, ship } of SITE.lanterns) {
-      el.style.opacity = held && ship ? Math.max(0, Math.min(1, ship.age - 1.2)) * (ship.bright - .22) / .78 : 0;
+      el.style.opacity = held && ship ? Math.max(0, Math.min(1, ship.age - 1.2)) * Math.max(0, ship.bright * 2.5 - 1.5) : 0;
       if (held && ship) SITE.put(el, ship.x, ship.y + .052, near, view, el.inset);
     }
     const { star } = SITE;
