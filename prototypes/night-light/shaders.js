@@ -189,7 +189,7 @@ void main(){
   float r3 = N(rp*vec2(.9,1.1)+vec2(-time*.02,time*.03))-.5;
   vec3 b0 = texture(back,q0).rgb;
   float open = sea*smoothstep(.02,.16,b0.b-b0.r)*smoothstep(.34,.16,lum(b0));
-  vec3 c = texture(back,fold(pb+open*vec2(r1+r2,(r1-r2)*.4)*.006*(.3+depth))).rgb;
+  vec3 c = texture(back,fold(pb+open*vec2(r1+r2,(r1-r2)*.4)*.006*(.3+depth)),-.7).rgb;
   float above = smoothstep(.05,-.04,pb.y);
   vec3 high = mix(vec3(.055,.085,.20),vec3(.018,.030,.095),smoothstep(0.,-.32,pb.y));
   c = mix(c,mix(textureLod(back,vec2(q0.x,.01),6.).rgb,high,smoothstep(.03,-.12,pb.y)),above);
@@ -258,14 +258,17 @@ void main(){
 
   // Islands
   float inside = step(0.,pf.x)*step(pf.x,1.)*step(0.,pf.y)*step(pf.y,1.);
-  vec4 f = texture(front,pf)*vec4(1.,1.,1.,inside); vec4 m = texture(maps,pf)*inside;
+  vec4 f = texture(front,pf,-.7)*vec4(1.,1.,1.,inside); vec4 m = texture(maps,pf)*inside;
+  // The water map is coarse; the detailed picture says where each strand runs.
+  float strand = clamp((f.b-f.r-.16)/.30,0.,1.)*clamp((f.g-.30)/.40,0.,1.);
+  m.g = mix(m.g,smoothstep(.02,.3,m.g)*strand,f.a);
   float a = awakeAt(pf,0.);
   float grain = fbm(pf*K*1.5), edge = (grain-.28)*1.15;
   float lit = smoothstep(edge,edge+.32,a), rim = lit*(1.-lit)*4.*smoothstep(.3,.75,a);
   float l = lum(f.rgb);
   vec3 asleep = mix(vec3(l),f.rgb,.38)*vec3(.24,.33,.55);
   vec3 up = f.rgb*mix(vec3(.80,.86,1.),vec3(1.14,1.06,.98),smoothstep(.35,1.,a));
-  vec2 e = max(texel,vec2(1./1672.,1./941.))*1.3;
+  vec2 e = max(texel*1.2,vec2(.7/1672.,.7/941.));
   vec2 slope = vec2(lum(texture(front,pf+vec2(e.x,0.)).rgb)-lum(texture(front,pf-vec2(e.x,0.)).rgb),
                     lum(texture(front,pf+vec2(0.,e.y)).rgb)-lum(texture(front,pf-vec2(0.,e.y)).rgb));
   vec3 isl = mix(asleep,up,lit)+f.rgb*vec3(1.,.66,.32)*rim*.55;
@@ -340,7 +343,7 @@ float hash(vec2 p){ p=fract(p*vec2(123.34,345.45)); p+=dot(p,p+34.345); return f
 void main(){
   vec3 c = texture(src,uv).rgb;
   vec3 near = (texture(src,uv+vec2(px.x,0.)).rgb+texture(src,uv-vec2(px.x,0.)).rgb+texture(src,uv+vec2(0.,px.y)).rgb+texture(src,uv-vec2(0.,px.y)).rgb)*.25;
-  c = max(c+clamp(c-near,-.06,.06)*.55,0.);
+  c = max(c+clamp(c-near,-.10,.10)*.8,0.);
   c += texture(bloom,uv).rgb*.15;
   vec3 raw = c; float top = max(c.r,max(c.g,c.b)); // roll highlights off by brightness, so lamps keep their colour
   c *= mix(1.32,(1.-exp(-top*1.32))/max(top,1e-4),smoothstep(0.,.55,top));
