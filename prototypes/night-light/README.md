@@ -8,7 +8,9 @@ View it with `python3 -m http.server` in this folder.
 - Each island is a section of the site: observatory for publications, workshop
   for projects, greenhouse for experience, signal station for contact, and the
   plaza for the about text. The text lives in `index.html`; `sections.js` links
-  it to the scene. Add a project there with `data-lantern` and it gets a lantern.
+  it to the scene. Add a project there with `data-lantern` and it gets a
+  lantern; only the open project's lantern is bright and named. Opening a section
+  softens and dims the other islands.
 - Waking all four islands raises the aurora. Each island also has its own effect:
   a constellation, radio rings, paper lanterns, glowing leaves.
 - `upscale.py` enlarges `public/prototype-art/research-world.png` with
