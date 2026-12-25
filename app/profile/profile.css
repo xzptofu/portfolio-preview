@@ -1,8 +1,8 @@
 /* A plain list on white, as on most researchers' pages. */
-html:has(.detail-page) { color-scheme: light; }
-html:has(.detail-page) body { background: #fff; }
+html:has(.profile) { color-scheme: light; }
+html:has(.profile) body { background: #fff; }
 
-.detail-page {
+.profile {
   --ink: #1a2130;
   --quiet: #586174;
   --line: #d8dce4;
@@ -16,28 +16,39 @@ html:has(.detail-page) body { background: #fff; }
 
   h1, h2, h3, p, figure { margin: 0; }
   a { color: var(--link); text-decoration: none; }
-  a:hover, a[aria-current] { text-decoration: underline; }
+  a:hover { text-decoration: underline; }
   :focus-visible { outline-color: var(--link); }
 
-  header, footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px; }
-  header { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  header { position: sticky; z-index: 1; top: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 24px; padding: 6px 0; border-bottom: 1px solid var(--line); background: #fff; font-size: 17px; }
   nav { display: flex; flex-wrap: wrap; gap: 0 20px; }
-  header a, footer a { display: inline-flex; align-items: center; min-height: 44px; }
-  nav a { color: var(--ink); font-size: 17px; }
-  .brand { color: var(--ink); font-size: 22px; font-weight: 550; }
+  header a { display: inline-flex; align-items: center; min-height: 44px; }
 
-  h1 { margin-top: 44px; font-size: 40px; font-weight: 500; line-height: 1.1; letter-spacing: -.018em; }
-  .intro { margin-top: 12px; }
-  p a, figcaption a { text-decoration: underline; }
+  .about { display: grid; grid-template-columns: minmax(0, 1fr) 168px; gap: 24px 56px; margin-top: 40px; }
+  .about img { width: 168px; height: auto; margin-top: 6px; border-radius: 6px; }
+  h1 { font-size: 40px; font-weight: 500; line-height: 1.15; letter-spacing: -.018em; }
+  h1 span { margin-left: 6px; color: var(--quiet); font-size: 24px; font-weight: 400; letter-spacing: 0; white-space: nowrap; }
+  .about p { margin-top: 12px; }
+  .about .links { margin-top: 8px; }
+  .intro { margin-top: 14px; }
+  p:not(.links) a, figcaption a { text-decoration: underline; }
   section { margin-top: 48px; }
+  section, article { scroll-margin-top: 58px; }
   h2 { padding-bottom: 7px; border-bottom: 1px solid var(--line); font-size: 25px; font-weight: 500; line-height: 1.2; letter-spacing: -.01em; }
 
-  article { padding: 24px 0 4px; }
+  article { padding: 24px 0 6px; }
+  .when { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 24px; }
+  .when span { color: var(--quiet); }
   .with-figure { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 24px 48px; }
   h3 { font-size: 21px; font-weight: 600; line-height: 1.3; }
-  .byline { margin: 4px 0 12px; color: var(--quiet); }
+  .byline { margin: 4px 0 10px; color: var(--quiet); }
   .byline strong { color: var(--ink); font-weight: 600; }
   .byline span { white-space: nowrap; }
+
+  dl { margin: 14px 0 0; }
+  dl div { display: grid; grid-template-columns: 9.4em minmax(0, 1fr); gap: 0 16px; padding: 2px 0; }
+  dt { color: var(--quiet); }
+  dd { margin: 0; }
+  dd i { padding-right: .07em; }
 
   /* An opened abstract or citation takes a row of its own under the links. */
   .links { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 20px; margin-top: 6px; }
@@ -68,13 +79,18 @@ html:has(.detail-page) body { background: #fff; }
   .plot .x { top: calc(100% + 7px); transform: translateX(-50%); }
   .axis { color: var(--quiet); font-size: 14px; line-height: 1.3; text-align: center; }
 
-  footer { margin-top: 64px; padding: 14px 0 32px; border-top: 1px solid var(--line); font-size: 17px; }
+  main { padding-bottom: 72px; }
 
   @media (max-width: 760px) {
     padding: 0 22px;
     .with-figure { grid-template-columns: minmax(0, 1fr); }
     figure { max-width: 420px; }
-    h1 { margin-top: 32px; font-size: 34px; }
+    header { position: static; }
+    section, article { scroll-margin-top: 12px; }
     section { margin-top: 40px; }
+    .about { grid-template-columns: minmax(0, 1fr); margin-top: 28px; }
+    .about img { order: -1; width: 120px; }
+    h1 { font-size: 34px; }
+    dl div { grid-template-columns: 8.2em minmax(0, 1fr); }
   }
 }

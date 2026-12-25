@@ -44,21 +44,25 @@ export function createSections() {
   function mark(i) { places.forEach((place, j) => place.el.classList.toggle("hot", i === j)); }
 
   // Research items are stars in the constellation, projects are lanterns over the workshop,
-  // both left to right in the order of the list. Only the open one, or the one being
-  // pointed at, is bright and named.
+  // both left to right in the order of the list. Only the chosen one (at first, the first)
+  // or the one being pointed at is bright and named.
   function beacons(kind, attribute, spot) {
     const items = all(`[data-${attribute}]`);
     site[kind] = items.map((item, i) => {
       const beacon = { at: spot(i, items.length), el: label("span", item.dataset[attribute], "mark"), item, glow: 0 };
-      item.addEventListener("pointerenter", () => { site.pointed = beacon; });
-      item.addEventListener("pointerleave", () => { if (site.pointed === beacon) site.pointed = null; });
-      item.addEventListener("toggle", () => {
-        if (item.open) site.lit[kind] = beacon; else if (site.lit[kind] === beacon) site.lit[kind] = null;
-        measure(); site.changed();
-      });
-      if (item.open) site.lit[kind] = beacon;
+      for (const type of ["pointerenter", "focusin"]) item.addEventListener(type, () => { site.pointed = beacon; });
+      for (const type of ["pointerleave", "focusout"]) item.addEventListener(type, () => { if (site.pointed === beacon) site.pointed = null; });
       return beacon;
     });
+    site.lit[kind] = site[kind][0];
+  }
+  function pick(item) {
+    for (const kind of ["stars", "lanterns"]) for (const beacon of site[kind]) {
+      beacon.item.classList.toggle("picked", beacon.item === item);
+      if (beacon.item === item) site.lit[kind] = beacon;
+    }
+    item?.scrollIntoView({ block: "nearest" });
+    site.changed();
   }
   beacons("stars", "star", (i) => [[.13, -.165], [.205, -.125], [.308, -.15], [.265, -.20]][i % 4]);
   beacons("lanterns", "lantern", (i, n) => { const t = n > 1 ? i / (n - 1) * 2 - 1 : 0; return [.25 + Math.min(.135, .035 * n) * t, .42 + .012 * n * t * t / 2]; });
@@ -86,17 +90,13 @@ export function createSections() {
         if (focus && !item) panel.querySelector("h2").focus({ preventScroll: true });
       } else if (focus) { places[before].link.focus({ preventScroll: true }); site.beckon = -1; mark(-1); }
     }
-    if (item) {
-      item.open = true;
-      item.scrollIntoView({ block: "nearest" });
-      if (focus) item.querySelector("summary").focus({ preventScroll: true });
-    }
-    measure(); site.changed();
+    measure(); pick(item);
+    if (item && focus) item.querySelector("a").focus({ preventScroll: true });
   }
   // An address names a section, or one item inside it.
   function find(hash) {
-    const name = hash.slice(1), id = Object.hasOwn(MOVED, name) ? MOVED[name] : name, el = id && document.getElementById(id), panel = el && el.closest(".panel");
-    return [places.findIndex((place) => place.panel === panel), { item: el && el !== panel ? el : null }];
+    const name = hash.slice(1), id = Object.hasOwn(MOVED, name) ? MOVED[name] : name, el = id ? document.getElementById(id) : null, panel = el?.closest(".panel");
+    return [places.findIndex((place) => place.panel === panel), { item: el?.closest("[data-star], [data-lantern]") || null }];
   }
   function go(hash) {
     const [i, { item }] = find(hash);
@@ -136,7 +136,7 @@ export function createSections() {
   addEventListener("click", (e) => {
     if (!isScene(e.target) || !site.toWorld || !document.body.classList.contains("landed")) return;
     const beacon = beaconUnder(e), i = under(e);
-    if (beacon) { beacon.item.open = true; beacon.item.scrollIntoView({ block: "nearest" }); }
+    if (beacon) pick(beacon.item);
     else go(i < 0 ? "#" : `#${places[i].id}`);
   });
   addEventListener("pointermove", (e) => {

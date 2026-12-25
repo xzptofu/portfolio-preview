@@ -1,14 +1,15 @@
 import type { ReactNode } from "react";
-import Results from "./components/results";
 import { items, type Item } from "./interactive-projects";
 import Scene from "./night-light/start";
-import { academicLinks, education, experiences, profile, sections } from "./portfolio";
+import Biography from "./components/biography";
+import { experiences, profile, sections } from "./portfolio";
 import { sitePath } from "./site-path";
 import "./night-light/home.css";
 
 type SectionId = (typeof sections)[number]["id"];
 
-// A panel beside its island. The last line leads on to the next section.
+// A short look at one section, beside its island. The last line leads to the same
+// section of the full profile, or on to the next island.
 function Panel({ id, children }: { id: SectionId; children: ReactNode }) {
   const at = sections.findIndex((section) => section.id === id), { title, note, side } = sections[at], next = sections[at + 1];
   return (
@@ -16,7 +17,10 @@ function Panel({ id, children }: { id: SectionId; children: ReactNode }) {
       <a className="close" href="#" aria-label="Close">×</a>
       <h2 id={`${id}-title`} tabIndex={-1}>{title}</h2>
       {children}
-      {next && <p className="next"><a href={`#${next.id}`}>Next: {next.title}</a></p>}
+      <p className="next">
+        <a href={sitePath(`/profile/#${id}`)}>Full profile</a>
+        {next && <a href={`#${next.id}`}>Next: {next.title}</a>}
+      </p>
     </section>
   );
 }
@@ -24,18 +28,12 @@ function Panel({ id, children }: { id: SectionId; children: ReactNode }) {
 // The scene shows each research item as a star and each project as a lantern.
 function ItemList({ section }: { section: Item["section"] }) {
   const beacon = section === "research" ? "data-star" : "data-lantern";
-  return items.filter((item) => item.section === section).map((item, i) => (
-    <details key={item.id} id={item.id} name={section} open={i === 0} {...{ [beacon]: item.mark }}>
-      <summary><h3>{item.title}</h3><span className="meta">{item.meta}</span></summary>
-      <p>{item.summary}</p>
-      {item.results && <Results results={item.results} />}
-      {(item.links.length > 0 || item.results) && (
-        <p className="links">
-          {item.links.map((link) => <a key={link.href} href={link.href}>{link.label}</a>)}
-          {item.results && <a href={sitePath(`/${section}/#${item.id}`)}>Details and citation</a>}
-        </p>
-      )}
-    </details>
+  return items.filter((item) => item.section === section).map((item) => (
+    <article key={item.id} id={item.id} {...{ [beacon]: item.mark }}>
+      <h3><a href={sitePath(`/profile/#${item.id}`)}>{item.title}</a></h3>
+      <p className="meta">{item.meta}</p>
+      <p>{item.brief}</p>
+    </article>
   ));
 }
 
@@ -49,6 +47,7 @@ export default function Home() {
         <a className="brand" href="#">{profile.name}</a>
         <nav aria-label="Main">
           {sections.map(({ id, title }) => <a key={id} href={`#${id}`}>{title}</a>)}
+          <a className="full" href={sitePath("/profile/")}>Full profile</a>
           <a href={profile.cv}>Résumé</a>
         </nav>
       </header>
@@ -58,29 +57,20 @@ export default function Home() {
           <h1>{profile.name}</h1>
           <p>Graduate student at UC Berkeley.<br />My research focuses on learning in dynamic environments.</p>
           <p className="proof">NeurIPS 2024 · BAIR · EvoQuant</p>
+          <p className="proof"><a href={sitePath("/profile/")}>Full profile</a></p>
         </div>
 
         <Panel id="about">
           <img className="portrait" src={profile.portrait} width="112" height="112" alt={profile.name} />
-          <p>I am a graduate student in <a href={academicLinks.department}>Electrical Engineering and Computer Sciences</a> at <a href={academicLinks.berkeley}>UC Berkeley</a>.</p>
-          <p>Previously, I received my B.S. from the <a href={academicLinks.nanjingCS}>School of Computer Science</a>, <a href={academicLinks.nanjing}>Nanjing University</a>, where I was very fortunate to be advised by <a href={academicLinks.advisor}>Prof. Lijun Zhang</a> in the <a href={academicLinks.lab}>LAMDA</a> Group, led by <a href={academicLinks.labLead}>Prof. Zhi-Hua Zhou</a>.</p>
-          <h2 className="second">Education</h2>
-          {education.map((school) => (
-            <article key={school.name}>
-              <h3>{school.name}</h3>
-              <p className="meta">{school.degree}<br /><span>{school.period}</span> · {school.note}</p>
-            </article>
-          ))}
+          <Biography />
         </Panel>
 
         <Panel id="research">
           <ItemList section="research" />
-          <p className="more"><a href={sitePath("/research/")}>All research in detail</a><a href={profile.scholar}>Google Scholar</a></p>
         </Panel>
 
         <Panel id="projects">
           <ItemList section="projects" />
-          <p className="more"><a href={sitePath("/projects/")}>All projects in detail</a></p>
         </Panel>
 
         <Panel id="experience">
@@ -88,7 +78,7 @@ export default function Home() {
             <article key={job.organization}>
               <h3>{job.organization}</h3>
               <p className="meta">{job.role} · <span>{job.period}</span></p>
-              <p>{job.summary}</p>
+              <p>{job.brief}</p>
             </article>
           ))}
         </Panel>
