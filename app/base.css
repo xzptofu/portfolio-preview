@@ -1,0 +1,18 @@
+@font-face {
+  font-family: "Newsreader";
+  src: url("/portfolio-preview/fonts/newsreader-latin-variable.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+:root { color-scheme: dark; --ink: #f6efdf; --quiet: #bcc7de; --deep: #0b1730; --panel: #0a1630; --line: #33456c; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--deep); color: var(--ink); font-family: Newsreader, Georgia, serif; -webkit-text-size-adjust: 100%; }
+a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+:focus-visible { outline: 2px solid #ffe2a6; outline-offset: 3px; border-radius: 4px; }
+sup, sub { font-size: .72em; line-height: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* The not-found page and the notes left at old addresses */
+.notice { display: grid; align-content: center; gap: 18px; min-height: 100vh; min-height: 100dvh; padding: 24px max(24px, 14vw); font-size: 19px; line-height: 1.6; }
+.notice h1 { margin: 0; font-size: clamp(44px, 5vw, 68px); font-weight: 380; line-height: 1; letter-spacing: -.035em; }
+.notice p { max-width: 34em; margin: 0; }

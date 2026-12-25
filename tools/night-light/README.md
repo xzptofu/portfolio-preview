@@ -1,14 +1,15 @@
-# Night light prototype
+# Night light
 
-A standalone opening screen: the research world sleeps at night and wakes where
-the pointer's light passes. It is not linked from the site or part of its build.
+The homepage's scene: the research world sleeps at night and wakes where the
+pointer's light passes. The code is in `app/night-light/`, its pictures in
+`public/night-light/`.
 
-View it with `python3 -m http.server` in this folder.
-
-- Each island is a section of the site: observatory for research, workshop for
-  projects, greenhouse for experience, signal station for contact, and the plaza
-  for the about text and education. The text lives in `index.html`;
-  `sections.js` links it to the scene.
+- `sections.js` owns navigation, panels and addresses; `scene.js` owns the light,
+  the camera and the drawing; `shaders.js` holds the shaders; `start.tsx` starts
+  them once React has the page.
+- Each island is a section: observatory for research, workshop for projects,
+  greenhouse for experience, signal station for contact, and the plaza for the
+  about text and education.
 - A research item with `data-star` is a star (up to four), a project with
   `data-lantern` is a lantern. Only the open one is bright and named.
 - `data-note` on a section is the small line under its island's name.
@@ -16,9 +17,6 @@ View it with `python3 -m http.server` in this folder.
   such as `#pynol`. Opening a section softens and dims the other islands.
 - Waking all four islands raises the aurora. Each island also has its own effect:
   a constellation, radio rings, paper lanterns, glowing leaves.
-- `upscale.py` enlarges `public/prototype-art/research-world.png` with
-  Real-ESRGAN (BSD-3-Clause, weights downloaded separately).
-- `build-layers.py` splits the result into the layers in `assets/`.
 - The page starts with the original-size pictures, then swaps in larger ones:
   double size on phones, triple size elsewhere.
 - Aurora, reflections and mist are drawn on a canvas 0.4 times the size, and the
@@ -27,3 +25,12 @@ View it with `python3 -m http.server` in this folder.
   afterwards. Press F for the frame rate and the size being drawn.
 - With reduced motion the page draws one still frame. Without WebGL2 it shows
   the painted layers.
+
+## Pictures
+
+- `upscale.py` enlarges `public/prototype-art/research-world.png` with
+  Real-ESRGAN (BSD-3-Clause, weights downloaded separately).
+- `build-layers.py` splits the result into the layers in `public/night-light/`.
+- `research.webp`, `projects.webp` and `public/og-night-light.jpg` are still
+  frames of the scene. `robot-arm.webp` is a smaller copy of
+  `public/prototype-art/robotics-garden-v1.png`.

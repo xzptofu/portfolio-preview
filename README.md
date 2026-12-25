@@ -1,7 +1,7 @@
 # Portfolio preview
 
-This repository contains a GitHub Pages preview of Zhipan Xu's interactive
-portfolio. It is separate from the existing personal homepage.
+This repository contains a GitHub Pages preview of Zhipan Xu's portfolio. It is
+separate from the existing personal homepage.
 
 ## Develop and build
 
@@ -14,11 +14,25 @@ npm run typecheck
 ```
 
 The build creates a static site in `out/`. The preview is hosted below
-`/portfolio-preview`, configured in `app/site-path.ts` and `next.config.ts`.
-Its published files live on the `gh-pages` branch. To update the preview,
-rebuild and publish the contents of `out/` (including `.nojekyll`) to that
-branch. Pushing source changes to `main` alone does not update the site.
+`/portfolio-preview`, configured in `app/site-path.ts` and `next.config.ts`
+and written out in the stylesheets. Its published files live on the `gh-pages`
+branch. To update the preview, rebuild and publish the contents of `out/`
+(including `.nojekyll`) to that branch. Pushing source changes alone does not
+update the site.
 
-The homepage and Projects page share the same project data and presentations.
+## Where things are
+
+- `app/portfolio.tsx` holds the profile, the five sections, experience and
+  education. `app/interactive-projects.tsx` holds every research item and
+  project. The homepage and the two detail pages all read their text from here.
+- `app/page.tsx` is the homepage. Each section is a panel beside its island.
+  `app/night-light/` holds the animated scene; see `tools/night-light/README.md`.
+- `app/research/` and `app/projects/` are the detail pages, laid out by
+  `app/components/detail-page.tsx`.
+- `app/publications/` and `app/work/` forward old addresses. The table at the top
+  of `app/night-light/sections.js` does the same for old `#` links.
+- `tools/portable-preview.py` makes a copy of the build that works from any
+  address, for showing changes before they are published.
+
 The paper chart is derived from the original NeurIPS figure; source and license
 information is kept alongside the assets in `public/`.

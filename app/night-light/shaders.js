@@ -1,6 +1,6 @@
 // World space is the illustration: x 0..1 left to right, y 0..1 top to bottom, with open sky above 0.
 // Simulation textures cover a little more: x -.1..1.1, y -.35..1.05.
-const SHADERS = {};
+export const SHADERS = {};
 SHADERS.vert = `#version 300 es
 in vec2 a; out vec2 uv;
 void main(){ uv = a*.5+.5; gl_Position = vec4(a,0.,1.); }`;

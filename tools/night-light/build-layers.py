@@ -3,21 +3,21 @@
 
 Needs numpy and opencv-contrib-python-headless, and the enlarged illustration that
 upscale.py makes:
-    python prototypes/night-light/build-layers.py world-3x.png
+    python tools/night-light/build-layers.py world-3x.png
 
-assets/back*.webp   sea and sky, with the islands painted out
-assets/front*.webp  the islands, with alpha
-                    (no suffix: original size; -2x, -3x: enlarged)
-assets/maps.png     R lamp glow, G water brightness, B distance along the water
+back*.webp   sea and sky, with the islands painted out
+front*.webp  the islands, with alpha
+             (no suffix: original size; -2x, -3x: enlarged)
+maps.png     R lamp glow, G water brightness, B distance along the water
 """
 import sys
 from pathlib import Path
 import cv2
 import numpy as np
 
-here = Path(__file__).resolve().parent
-out = here / "assets"
-img = cv2.imread(str(here.parents[1] / "public/prototype-art/research-world.png"))[:, :, :3]
+root = Path(__file__).resolve().parents[2]
+out = root / "public/night-light"
+img = cv2.imread(str(root / "public/prototype-art/research-world.png"))[:, :, :3]
 h, w = img.shape[:2]
 b, g, r = (img[:, :, i].astype(np.float32) for i in range(3))
 

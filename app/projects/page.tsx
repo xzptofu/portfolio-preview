@@ -1,27 +1,21 @@
 import type { Metadata } from "next";
-import ProjectDirectory from "../components/project-directory";
+import DetailPage from "../components/detail-page";
 import { sitePath } from "../site-path";
-import { WorldFooter, WorldHeader } from "../components/world-shell";
-import s from "../components/interactive-world-prototype.module.css";
 
 export const metadata: Metadata = {
   title: "Projects — Zhipan Xu",
-  description: "Research, open-source software, and projects by Zhipan Xu.",
+  description: "Projects by Zhipan Xu: language models for stock-return prediction, and an Overwatch replay reviewer.",
+};
+
+const figures = {
+  "not-my-fault": (
+    <figure>
+      <img src={sitePath("/fun-projects/not-my-fault-demo.jpg")} width="1920" height="882" loading="lazy" alt="The opening screen of Not My Fault: a dog holding a gavel and a clipboard behind a judge’s bench, with a button to upload a clip." />
+      <figcaption>Judge Murphy, Sojourn’s dog, presides over the replay court.</figcaption>
+    </figure>
+  ),
 };
 
 export default function ProjectsPage() {
-  return (
-    <div className={s.worldPage} id="top">
-      <WorldHeader />
-      <main className={s.directory}>
-        <header className={s.directoryIntro}>
-          <a href={sitePath("/")}>← Home</a>
-          <h1>Projects</h1>
-          <p>Research, open-source software, and other work I have chosen to share.</p>
-        </header>
-        <ProjectDirectory />
-      </main>
-      <WorldFooter />
-    </div>
-  );
+  return <DetailPage section="projects" lead="Applied machine learning, and a prototype from Cal Hacks." figures={figures} />;
 }
