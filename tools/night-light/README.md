@@ -11,9 +11,9 @@ pointer's light passes. The code is in `app/night-light/`, its pictures in
   greenhouse for experience, signal station for contact, and the plaza for the
   about text and education.
 - A research item with `data-star` is a star (up to four), a project with
-  `data-lantern` is a lantern. Only the open one is bright and named.
+  `data-lantern` is a lantern. Only the chosen one is bright and named.
 - `data-note` on a section is the small line under its island's name.
-- Each panel ends with a link to the next section. Items have addresses too,
+- Each panel ends with links to the full profile and to the next section. Items have addresses too,
   such as `#pynol`. Opening a section softens and dims the other islands.
 - Waking all four islands raises the aurora. Each island also has its own effect:
   a constellation, radio rings, paper lanterns, glowing leaves.
