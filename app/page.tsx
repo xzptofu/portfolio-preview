@@ -1,26 +1,57 @@
 import type { ReactNode } from "react";
+import Citation from "./components/citation";
+import PaperChart from "./components/paper-chart";
 import { items, type Item } from "./interactive-projects";
 import Scene from "./night-light/start";
-import Biography from "./components/biography";
-import { experiences, profile, sections } from "./portfolio";
+import { academicLinks, education, experiences, profile, publication, sections } from "./portfolio";
 import { sitePath } from "./site-path";
 import "./night-light/home.css";
 
 type SectionId = (typeof sections)[number]["id"];
 
-// A short look at one section, beside its island. The last line leads to the same
-// section of the full profile, or on to the next island.
-function Panel({ id, children }: { id: SectionId; children: ReactNode }) {
-  const at = sections.findIndex((section) => section.id === id), { title, note, side } = sections[at], next = sections[at + 1];
+const VT = <i>V<sub>T</sub></i>, bound = <><i>T</i><sup>2/3</sup>({VT} + 1)<sup>1/3</sup></>;
+const demo = sitePath("/fun-projects/not-my-fault-demo.jpg");
+
+// What an item has beyond its text: a fuller byline, a figure, things to unfold.
+const extras: Record<string, { byline?: ReactNode; figure?: ReactNode; more?: ReactNode }> = {
+  "online-learning": {
+    byline: <><strong>Zhipan Xu</strong> and Lijun Zhang<br /><cite>Advances in Neural Information Processing Systems</cite> 37 <span>(NeurIPS 2024)</span>, <span>51930–51962</span></>,
+    figure: <PaperChart />,
+    more: <>
+      <details>
+        <summary>Abstract</summary>
+        <p>This paper considers the problem of online learning with non-convex loss functions in dynamic environments. Recently, Suggala and Netrapalli [2020] demonstrated that follow the perturbed leader (FTPL) can achieve optimal regret for non-convex losses, but their results are limited to static environments. In this research, we examine dynamic environments and choose <em>dynamic regret</em> and <em>adaptive regret</em> to measure the performance. First, we propose an algorithm named FTPL-D by restarting FTPL periodically and establish <i>O</i>({bound}) dynamic regret with the prior knowledge of {VT}, which is the variation of loss functions. In the case that {VT} is unknown, we run multiple FTPL-D with different restarting parameters as experts and use a meta-algorithm to track the best one on the fly. To address the challenge of non-convexity, we utilize randomized sampling in the process of tracking experts. Next, we present a novel algorithm called FTPL-A that dynamically maintains a group of FTPL experts and combines them with an advanced meta-algorithm to obtain <i>O</i>(√(<i>τ</i> log <i>T</i>)) adaptive regret for any interval of length <i>τ</i>. Moreover, we demonstrate that FTPL-A also attains an <i>Õ</i>({bound}) dynamic regret bound. Finally, we discuss the application to online constrained meta-learning and conduct experiments to verify the effectiveness of our methods.</p>
+      </details>
+      <Citation text={publication.citation} />
+    </>,
+  },
+  pynol: {
+    more: (
+      <details>
+        <summary>Architecture</summary>
+        <img className="on-white" src={sitePath("/research/pynol-architecture.png")} width="1783" height="842" loading="lazy" alt="PyNOL consists of a learner, built from base, meta, schedule and specification modules, and an environment, built from a domain and a loss function." />
+        <p>Original <a href="https://github.com/xzptofu/PyNOL/blob/xzp/docs/_static/figures/PyNOL_structure.png">PyNOL architecture diagram</a>.</p>
+      </details>
+    ),
+  },
+  "not-my-fault": {
+    figure: (
+      <figure>
+        <a href={demo}><img src={demo} width="1920" height="882" loading="lazy" alt="The opening screen of Not My Fault: Judge Murphy, a dog, holds a gavel and a clipboard behind a judge’s bench, beside a button to upload a clip." /></a>
+      </figure>
+    ),
+  },
+};
+
+// One stop of the scroll: its text, beside the island the camera has flown to.
+function Part({ id, children }: { id: SectionId; children: ReactNode }) {
+  const { title, note } = sections.find((section) => section.id === id)!;
   return (
-    <section className={`panel ${side}`} id={id} data-note={note} aria-labelledby={`${id}-title`}>
-      <a className="close" href="#" aria-label="Close">×</a>
-      <h2 id={`${id}-title`} tabIndex={-1}>{title}</h2>
-      {children}
-      <p className="next">
-        <a href={sitePath(`/profile/#${id}`)}>Full profile</a>
-        {next && <a href={`#${next.id}`}>Next: {next.title}</a>}
-      </p>
+    <section className="part" id={id} data-note={note} aria-labelledby={`${id}-title`}>
+      <div className="text">
+        <h2 id={`${id}-title`}>{title}</h2>
+        {children}
+      </div>
     </section>
   );
 }
@@ -28,70 +59,96 @@ function Panel({ id, children }: { id: SectionId; children: ReactNode }) {
 // The scene shows each research item as a star and each project as a lantern.
 function ItemList({ section }: { section: Item["section"] }) {
   const beacon = section === "research" ? "data-star" : "data-lantern";
-  return items.filter((item) => item.section === section).map((item) => (
-    <article key={item.id} id={item.id} {...{ [beacon]: item.mark }}>
-      <h3><a href={sitePath(`/profile/#${item.id}`)}>{item.title}</a></h3>
-      <p className="meta">{item.meta}</p>
-      <p>{item.brief}</p>
+  return items.filter((item) => item.section === section).map((item) => {
+    const { byline = item.meta, figure, more } = extras[item.id] ?? {};
+    return (
+      <article key={item.id} id={item.id} {...{ [beacon]: item.mark }}>
+        <h3>{item.title}</h3>
+        <p className="byline">{byline}</p>
+        <p>{item.summary}</p>
+        {item.results && <dl>{item.results.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
+        {(item.links.length > 0 || more) && <div className="links">{item.links.map((link) => <a key={link.href} href={link.href}>{link.label}</a>)}{more}</div>}
+        {figure}
+      </article>
+    );
+  });
+}
+
+function Dated({ title, period, children }: { title: string; period: string; children: ReactNode }) {
+  return (
+    <article>
+      <div className="when"><h3>{title}</h3><span>{period}</span></div>
+      {children}
     </article>
-  ));
+  );
 }
 
 export default function Home() {
-  const painted = `<style>body{background-image:url(${sitePath("/night-light/front.webp")}),url(${sitePath("/night-light/back.webp")})!important}</style>`;
+  const painted = `<style>.sky{background-image:url(${sitePath("/night-light/front.webp")}),url(${sitePath("/night-light/back.webp")})!important}</style>`;
   return (
     <>
       <noscript dangerouslySetInnerHTML={{ __html: painted }} />
-      <canvas id="world" aria-hidden="true" />
+      <div className="sky" aria-hidden="true"><canvas id="world" /></div>
+      <div id="labels" aria-hidden="true" />
+      <div className="shade" aria-hidden="true" />
       <header>
         <a className="brand" href="#">{profile.name}</a>
         <nav aria-label="Main">
           {sections.map(({ id, title }) => <a key={id} href={`#${id}`}>{title}</a>)}
-          <a className="full" href={sitePath("/profile/")}>Full profile</a>
           <a href={profile.cv}>Résumé</a>
         </nav>
       </header>
-      <div id="labels" aria-hidden="true" />
       <main>
-        <div className="name">
-          <h1>{profile.name}</h1>
-          <p>Graduate student at UC Berkeley.<br />My research focuses on learning in dynamic environments.</p>
-          <p className="proof">NeurIPS 2024 · BAIR · EvoQuant</p>
-          <p className="proof"><a href={sitePath("/profile/")}>Full profile</a></p>
+        <div className="cover">
+          <div className="name">
+            <h1>{profile.name}</h1>
+            <p>Graduate student at UC Berkeley.<br />My research focuses on learning in dynamic environments.</p>
+            <p className="proof">NeurIPS 2024 · BAIR · EvoQuant</p>
+          </div>
+          <a className="cue" href="#about">Scroll to explore</a>
         </div>
 
-        <Panel id="about">
-          <img className="portrait" src={profile.portrait} width="112" height="112" alt={profile.name} />
-          <Biography />
-        </Panel>
+        <div className="reading">
+          <Part id="about">
+            <img className="portrait" src={profile.portrait} width="338" height="336" alt={profile.name} />
+            <p>I am a graduate student in <a href={academicLinks.department}>Electrical Engineering and Computer Sciences</a> at <a href={academicLinks.berkeley}>UC Berkeley</a>.</p>
+            <p>Previously, I received my B.S. from the <a href={academicLinks.nanjingCS}>School of Computer Science</a>, <a href={academicLinks.nanjing}>Nanjing University</a>, where I was very fortunate to be advised by <a href={academicLinks.advisor}>Prof. Lijun Zhang</a> in the <a href={academicLinks.lab}>LAMDA</a> Group, led by <a href={academicLinks.labLead}>Prof. Zhi-Hua Zhou</a>.</p>
+            {education.map((school) => (
+              <Dated key={school.name} title={school.name} period={school.period}>
+                <p className="byline">{school.degree}<br />{school.note}</p>
+              </Dated>
+            ))}
+          </Part>
 
-        <Panel id="research">
-          <ItemList section="research" />
-        </Panel>
+          <Part id="research">
+            <p>My research focuses on learning in dynamic environments. You can also find my publications on <a href={profile.scholar}>Google Scholar</a>.</p>
+            <ItemList section="research" />
+          </Part>
 
-        <Panel id="projects">
-          <ItemList section="projects" />
-        </Panel>
+          <Part id="projects">
+            <ItemList section="projects" />
+          </Part>
 
-        <Panel id="experience">
-          {experiences.map((job) => (
-            <article key={job.organization}>
-              <h3>{job.organization}</h3>
-              <p className="meta">{job.role} · <span>{job.period}</span></p>
-              <p>{job.brief}</p>
-            </article>
-          ))}
-        </Panel>
+          <Part id="experience">
+            {experiences.map((job) => (
+              <Dated key={job.organization} title={job.organization} period={job.period}>
+                <p className="byline">{job.role}</p>
+                <p>{job.summary}</p>
+              </Dated>
+            ))}
+          </Part>
 
-        <Panel id="contact">
-          <ul>
-            <li><a href={`mailto:${profile.email}`}>{profile.email}</a></li>
-            <li><a href={profile.scholar}>Google Scholar</a></li>
-            <li><a href={profile.github}>GitHub</a></li>
-            <li><a href={profile.linkedin}>LinkedIn</a></li>
-            <li><a href={profile.cv}>Résumé (PDF)</a></li>
-          </ul>
-        </Panel>
+          <Part id="contact">
+            <p>Find my research, code, résumé, or send me an email.</p>
+            <ul>
+              <li><a href={`mailto:${profile.email}`}>{profile.email}</a></li>
+              <li><a href={profile.scholar}>Google Scholar</a></li>
+              <li><a href={profile.github}>GitHub</a></li>
+              <li><a href={profile.linkedin}>LinkedIn</a></li>
+              <li><a href={profile.cv}>Résumé (PDF)</a></li>
+            </ul>
+          </Part>
+        </div>
       </main>
       <Scene />
     </>

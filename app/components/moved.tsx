@@ -6,9 +6,9 @@ import { sitePath } from "../site-path";
 // Parts of the earlier projects page.
 const PARTS: Record<string, string> = { "topic-learning": "research", "topic-robotics": "safe-manipulation", "topic-signals": "earnings-calls", "topic-software": "not-my-fault" };
 
-// GitHub Pages cannot redirect, so an old address forwards itself to the same part of the full profile.
+// GitHub Pages cannot redirect, so an old address forwards itself to the same part of the homepage.
 export default function Moved({ section, children }: { section: string; children: ReactNode }) {
-  const page = sitePath("/profile/");
+  const page = sitePath("/");
   useEffect(() => {
     const part = window.location.hash.slice(1);
     window.location.replace(`${page}#${PARTS[part] ?? (part || section)}`);

@@ -11,7 +11,7 @@ const canvas = document.getElementById("world"), { places } = SITE, RESEARCH = 0
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function viewSize(zoom) {
-  const screen = innerWidth / innerHeight;
+  const screen = SITE.size[0] / SITE.size[1];
   let h = 1.29, w = h * screen / ASPECT;
   if (w > 1.13) { w = 1.13; h = w * ASPECT / screen; }
   return [w / zoom, h / zoom];
@@ -19,9 +19,9 @@ function viewSize(zoom) {
 // Without WebGL2 the page still shows the painted scene, and the islands still work.
 function fallback() {
   document.body.classList.add("landed", "flat");
-  document.body.style.backgroundImage = `url(${assets}front.webp),url(${assets}back.webp)`;
-  canvas.remove();
-  const size = () => { const s = innerWidth / innerHeight; return s > ASPECT ? [1, ASPECT / s] : [s / ASPECT, 1]; };
+  canvas.parentNode.style.backgroundImage = `url(${assets}front.webp),url(${assets}back.webp)`;
+  canvas.style.opacity = 0;
+  const size = () => { const s = SITE.size[0] / SITE.size[1]; return s > ASPECT ? [1, ASPECT / s] : [s / ASPECT, 1]; };
   const lay = () => places.forEach((place) => SITE.put(place.el, ...place.label, [.5, .5], size()));
   SITE.toWorld = ([x, y]) => { const v = size(); return [.5 + (x - .5) * v[0], .5 + (y - .5) * v[1]]; };
   lay(); addEventListener("resize", lay);
@@ -177,15 +177,16 @@ async function start() {
     for (let k = 4; levels.length < 5 && Math.min(w, h) / k > 6; k *= 2) levels.push(surface(w / k, h / k, ...bright));
   }
   function resize() {
-    canvas.width = Math.max(1, Math.round(innerWidth * density()));
-    canvas.height = Math.max(1, Math.round(innerHeight * density()));
+    const [w, h] = SITE.size.map((length) => Math.max(1, Math.round(length * density())));
+    if (hdr && canvas.width === w && canvas.height === h) return; // a phone's address bar came or went
+    canvas.width = w; canvas.height = h;
     buffers();
   }
   addEventListener("resize", resize); resize();
   const toWorld = ([x, y]) => [cam.c[0] + (x - .5) * view[0], cam.c[1] + (y - .5) * view[1]];
   const follow = (e) => {
     if (!SITE.isScene(e.target) && !e.target.closest?.("#labels")) { pointerAt = -99; return; }
-    pointer = [e.clientX / innerWidth, e.clientY / innerHeight]; pointerAt = clock;
+    pointer = [e.clientX / SITE.size[0], e.clientY / SITE.size[1]]; pointerAt = clock;
   };
   SITE.toWorld = toWorld;
   SITE.signal = () => ring([.746, .112], .5);
@@ -312,8 +313,8 @@ async function start() {
     }
 
     // Camera: leans towards the light and follows it on narrow screens. For a chosen
-    // place it closes in, centred in the space beside the panel, easing back on long trips.
-    const k = 1 - Math.exp(-dt * (clock < LAND + 1 ? 1.25 : 1.8)), place = places[SITE.chosen], { free } = SITE;
+    // place it closes in, centred in the space beside the text, easing back on long trips.
+    const k = 1 - Math.exp(-dt * (clock < LAND + 1 ? 1.25 : 2.1)), place = places[SITE.chosen], { free } = SITE;
     let zoom = 1;
     if (place) {
       const [w, h] = viewSize(1), far = Math.hypot(cam.c[0] - framed[0], cam.c[1] - framed[1]);
@@ -322,10 +323,11 @@ async function start() {
     }
     cam.z += (zoom - cam.z) * k;
     view = viewSize(cam.z);
-    const span = [[-.065, 1.065], [-.32, 1.01 + (1 - free.y1) * view[1]]], room = view.map((v, i) => [span[i][0] + v / 2, span[i][1] - v / 2]);
+    // The picture must fill what shows; beyond it, under the text, the camera may look past the edge.
+    const span = [[-.065, 1.065 + (1 - free.x1) * view[0]], [-.32, 1.01 + (1 - free.y1) * view[1]]], room = view.map((v, i) => [span[i][0] + v / 2, span[i][1] - v / 2]);
     let want = [.5 + Math.max(-1, Math.min(1, (head[0] - .5) / .34)) * Math.max(0, room[0][1] - .5), 1];
     if (place) want = [place.look[0] - ((free.x0 + free.x1) / 2 - .5) * view[0], place.look[1] - ((free.y0 + free.y1) / 2 - .5) * view[1]];
-    else if (clock < LAND + 1 && innerWidth / innerHeight < 1) want[0] = PLAZA[0];
+    else if (clock < LAND + 1 && SITE.size[0] < SITE.size[1]) want[0] = PLAZA[0];
     framed = want;
     for (const i of [0, 1]) {
       const [lo, hi] = room[i], w = lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, want[i]));
@@ -348,11 +350,14 @@ async function start() {
       marks: [0, 1, 2, 3].flatMap((i) => { const star = SITE.stars[i]; return star ? [...star.at, star.glow, 0] : [0, 0, 0, 0]; }),
       texel: [view[0] / hdr.w, view[1] / hdr.h], veil: still ? 0 : Math.max(0, 1 - clock / 2.6),
       rings: rings.flatMap((r) => { const age = clock - r.born; return [r.at[0], r.at[1], age * .34, r.strength * Math.exp(-age * 1.15)]; }) };
+    // Only the part beside the text is painted
+    const paint = (dst) => {
+      onto(dst); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.floor(dst.h * (1 - SITE.shown[1])), Math.ceil(dst.w * SITE.shown[0]), dst.h);
+      gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.SCISSOR_TEST);
+    };
     gl.bindVertexArray(quad); gl.disable(gl.BLEND);
-    use(P.soft, scene); onto(soft);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    use(P.scene, { ...scene, softLight: soft.tex[0], softAir: soft.tex[1] }); onto(hdr);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    use(P.soft, scene); paint(soft);
+    use(P.scene, { ...scene, softLight: soft.tex[0], softAir: soft.tex[1] }); paint(hdr);
     gl.enable(gl.BLEND);
     if (ships.length) {
       ships.sort((a, b) => a.size - b.size).forEach((s, i) => lanterns.set([s.x + cam.tilt[0] * 1.3, s.y + cam.tilt[1] * 1.3, s.size, Math.max(0, Math.min(1, s.age * .8)) * Math.min(1, (s.y + .42) * 6) * s.fade, s.bright, s.way / 6.3 % 1], i * 6));
@@ -450,16 +455,25 @@ async function start() {
   function count(now) {
     counted++;
     if (now - since < 500) return;
-    if (meter) meter.textContent = `${Math.round(counted * 1000 / (now - since))} fps · ${hdr.w}×${hdr.h} · ${Math.round(quality * 100)}%`;
+    if (meter) meter.textContent = `${Math.round(counted * 1000 / (now - since))} fps · ${hdr.w}×${hdr.h} · ${Math.round(quality * 100)}%${resting ? " · reading" : ""}`;
     counted = 0; since = now;
   }
+  // While someone reads, the scene keeps still company: half the frames once the camera
+  // has arrived, and none at all when the text covers it.
+  let resting = false, awakeUntil = 0, seen = -1;
   function frame(now) {
+    if (!window.nightLight.paused) requestAnimationFrame(frame);
+    if (SITE.chosen !== seen) { seen = SITE.chosen; awakeUntil = now + 5000; }
+    const rest = seen >= 0 && now > awakeUntil && clock - pointerAt > 3;
+    if (rest !== resting) { resting = rest; gaps = []; settleUntil = now + 300; }
+    if (!SITE.shown[0]) { settleUntil = now + 300; return; }
+    if (resting && now - before < 30) return;
     const gap = (now - before) / 1000; before = now;
     if (gap < .25) pace += (Math.min(gap, 1 / 20) - pace) * .2; // even steps look smoother than exact ones
     simulate(Math.max(1 / 240, pace));
     draw();
-    tune(now, gap); count(now);
-    if (!window.nightLight.paused) requestAnimationFrame(frame);
+    if (!resting) tune(now, gap);
+    count(now);
   }
   // For screenshots and tests: step the scene by an exact amount of time.
   window.nightLight = {
