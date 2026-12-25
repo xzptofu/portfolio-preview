@@ -13,14 +13,14 @@ export const profile = {
   portrait: sitePath("/night-light/profile.jpg"),
 };
 
-// The homepage's five sections, in the order a visitor is led through them. Each
-// has an island; the note is the small line under the island's name.
+// The page's five sections, in the order they are scrolled through. Each has an
+// island; the note is the small line under the island's name.
 export const sections = [
-  { id: "about", title: "About", note: "UC Berkeley · Nanjing University", side: "right" },
-  { id: "research", title: "Research", note: "NeurIPS 2024 · BAIR", side: "right" },
-  { id: "projects", title: "Projects", note: "LLM return prediction · Cal Hacks", side: "right" },
-  { id: "experience", title: "Experience", note: "EvoQuant · X-Square · BAIR", side: "left" },
-  { id: "contact", title: "Contact", note: "Email · Scholar · GitHub", side: "left" },
+  { id: "about", title: "About", note: "UC Berkeley · Nanjing University" },
+  { id: "research", title: "Research", note: "NeurIPS 2024 · BAIR" },
+  { id: "projects", title: "Projects", note: "LLM return prediction · Cal Hacks" },
+  { id: "experience", title: "Experience", note: "EvoQuant · X-Square · BAIR" },
+  { id: "contact", title: "Contact", note: "Email · Scholar · GitHub" },
 ] as const;
 
 export const academicLinks = {
@@ -33,26 +33,22 @@ export const academicLinks = {
   labLead: "https://cs.nju.edu.cn/zhouzh/index.htm",
 };
 
-// The homepage shows the brief line, the full profile the summary.
-export const experiences: { organization: string; role: string; period: string; brief: string; summary: ReactNode }[] = [
+// A link such as #pynol scrolls to that item.
+export const experiences: { organization: string; role: string; period: string; summary: ReactNode }[] = [
   {
     organization: "Berkeley Artificial Intelligence Research (BAIR)", role: "Graduate Student Researcher", period: "Aug 2026 — Present",
-    brief: "Developing safe robotic manipulation policies using reinforcement learning and a custom MJX-Warp environment.",
     summary: <>Reinforcement learning for <a href="#safe-manipulation">safe robotic manipulation</a>.</>,
   },
   {
     organization: "EvoQuant Technology", role: "Quantitative Researcher", period: "May 2025 — Aug 2026",
-    brief: "Built machine-learning systems for quantitative research on commodity futures.",
     summary: "Deep learning for cross-commodity futures forecasting: tabular and sequence models, a learnable layer that shares features across 100+ instruments, and losses that account for turnover and transaction costs.",
   },
   {
     organization: "X-Square Asset", role: "Quantitative Research Intern", period: "Feb 2025 — May 2025",
-    brief: "Developed research tools for strategy selection and financial forecasting.",
     summary: "Minute-level return prediction on CSI 1000 index futures, iterative feature selection for linear trading models, and an online system that selects strategies daily.",
   },
   {
     organization: "LAMDA Group, Nanjing University", role: "Undergraduate Researcher", period: "Jul 2023 — Mar 2024",
-    brief: "Developed algorithms for online non-convex learning in dynamic environments.",
     summary: <>First-author work on <a href="#online-learning">online non-convex learning</a>, with optimal-order regret bounds, published at NeurIPS 2024.</>,
   },
 ];

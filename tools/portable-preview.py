@@ -26,9 +26,9 @@ button.addEventListener("click", async () => {
 });
 </script>"""
 ABOUT = {
-    "index": "A personal homepage set on floating islands at night, where each island is a section of the site: an observatory for research, a workshop for projects, a greenhouse for experience, a signal station for contact, and a central plaza for the about text and education. Choosing one flies the camera there and opens a panel; a link at its foot leads on to the next. A plain white second page, the full profile, holds everything in one list: papers with abstract and citation, projects, experience and education. An animated, illustrated WebGL portfolio.",
+    "index": "A personal homepage told in one continuous scroll over floating islands at night. The camera flies from island to island as the text moves on: a plaza for the about text and education, an observatory for research, a workshop for projects, a greenhouse for experience and a signal station for contact. The paper comes with authors, venue, abstract, figure and citation. An animated, illustrated WebGL portfolio.",
 }
-pages = {"index": ("home.css", SCENE), "profile/index": ("profile.css", COPY)}
+pages = {"index": ("home.css", SCENE + COPY)}
 
 for name, (style, script) in pages.items():
     up = "../" * name.count("/")
@@ -44,7 +44,7 @@ for name, (style, script) in pages.items():
     (out / name).parent.mkdir(parents=True, exist_ok=True)
     (out / f"{name}.html").write_text(html)
 
-for source in ("app/base.css", "app/night-light/home.css", "app/profile/profile.css"):
+for source in ("app/base.css", "app/night-light/home.css"):
     (out / Path(source).name).write_text((root / source).read_text().replace(base, ""))
 (out / "night-light").mkdir()
 for source in [*(root / "app/night-light").glob("*.js"), *(root / "public/night-light").iterdir()]:

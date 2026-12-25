@@ -1,11 +1,11 @@
 import { paperChartData } from "./paper-chart-data";
 
-// Colours checked for colour-blind separation on white; the dashes carry the difference
-// too, because the two lower curves nearly coincide.
+// Colours checked for colour-blind separation on the page's navy; the dashes carry the
+// difference too, because the two lower curves nearly coincide.
 const styles = [
-  { color: "#3b5bb5", dash: "9 6" },
-  { color: "#c4501b", dash: undefined },
-  { color: "#0f8468", dash: "11 5 2 5" },
+  { color: "#7f8fe6", dash: "9 6" },
+  { color: "#d08a2c", dash: undefined },
+  { color: "#23a888", dash: "11 5 2 5" },
 ] as const;
 
 export default function PaperChart() {
@@ -24,10 +24,10 @@ export default function PaperChart() {
         <p className="unit">Cumulative loss (×10³)</p>
         <div className="plot">
           <svg viewBox={`0 0 ${width} ${height}`}>
-            <g stroke="#dfe3ea">
+            <g stroke="#33456c">
               {yTicks.map((tick) => <line key={tick.value} x1="0" x2={width} y1={tick.position} y2={tick.position} vectorEffect="non-scaling-stroke" />)}
             </g>
-            {series.map((item, i) => <path key={`${item.name}-band`} d={item.band} fill={styles[i].color} fillOpacity=".14" />)}
+            {series.map((item, i) => <path key={`${item.name}-band`} d={item.band} fill={styles[i].color} fillOpacity=".18" />)}
             {series.map((item, i) => <path key={item.name} d={item.line} fill="none" stroke={styles[i].color} strokeWidth="2.4" strokeDasharray={styles[i].dash} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />)}
           </svg>
           {yTicks.map((tick) => <span className="y" style={{ top: `${tick.position / height * 100}%` }} key={tick.value}>{tick.value}</span>)}
