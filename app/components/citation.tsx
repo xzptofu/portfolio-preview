@@ -16,7 +16,7 @@ export default function Citation({ text }: { text: string }) {
   }
   return (
     <details className="citation">
-      <summary>Cite this paper</summary>
+      <summary>BibTeX</summary>
       <pre tabIndex={0} aria-label="BibTeX citation"><code>{text}</code></pre>
       <button type="button" onClick={copy}>Copy BibTeX</button>
       <span role="status">{messages[status]}</span>

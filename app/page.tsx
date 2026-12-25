@@ -29,10 +29,10 @@ function ItemList({ section }: { section: Item["section"] }) {
       <summary><h3>{item.title}</h3><span className="meta">{item.meta}</span></summary>
       <p>{item.summary}</p>
       {item.results && <Results results={item.results} />}
-      {(item.links.length > 0 || item.details) && (
+      {(item.links.length > 0 || item.results) && (
         <p className="links">
           {item.links.map((link) => <a key={link.href} href={link.href}>{link.label}</a>)}
-          {item.details && <a href={sitePath(`/${section}/#${item.id}`)}>Details and citation</a>}
+          {item.results && <a href={sitePath(`/${section}/#${item.id}`)}>Details and citation</a>}
         </p>
       )}
     </details>

@@ -31,6 +31,4 @@ pointer's light passes. The code is in `app/night-light/`, its pictures in
 - `upscale.py` enlarges `public/prototype-art/research-world.png` with
   Real-ESRGAN (BSD-3-Clause, weights downloaded separately).
 - `build-layers.py` splits the result into the layers in `public/night-light/`.
-- `research.webp`, `projects.webp` and `public/og-night-light.jpg` are still
-  frames of the scene. `robot-arm.webp` is a smaller copy of
-  `public/prototype-art/robotics-garden-v1.png`.
+- `public/og-night-light.jpg` is a still frame of the scene.
