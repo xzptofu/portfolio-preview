@@ -1,4 +1,10 @@
-{
+import { createSections } from "./sections.js";
+import { SHADERS } from "./shaders.js";
+
+// Starts the scene on a page that already holds the homepage's markup. `assets` is the
+// address of the pictures, with a slash at the end.
+export function startScene(assets) {
+const SITE = createSections();
 const ASPECT = 1672 / 941, SIM = 1.2 * ASPECT / 1.4, PLAZA = [.522, .468], MOON = [.897, .065];
 const toSim = ([x, y]) => [(x + .1) / 1.2, (y + .35) / 1.4];
 const canvas = document.getElementById("world"), { places } = SITE, RESEARCH = 0, PROJECTS = 2;
@@ -13,7 +19,7 @@ function viewSize(zoom) {
 // Without WebGL2 the page still shows the painted scene, and the islands still work.
 function fallback() {
   document.body.classList.add("landed", "flat");
-  document.body.style.backgroundImage = "url(assets/front.webp),url(assets/back.webp)";
+  document.body.style.backgroundImage = `url(${assets}front.webp),url(${assets}back.webp)`;
   canvas.remove();
   const size = () => { const s = innerWidth / innerHeight; return s > ASPECT ? [1, ASPECT / s] : [s / ASPECT, 1]; };
   const lay = () => places.forEach((place) => SITE.put(place.el, ...place.label, [.5, .5], size()));
@@ -31,7 +37,7 @@ async function start() {
     if (!res.ok) throw new Error(`${url}: ${res.status}`);
     return createImageBitmap(await res.blob(), { premultiplyAlpha, colorSpaceConversion: "none" });
   };
-  const images = await Promise.all(["back.webp", "front.webp", "maps.png"].map((f) => load(`assets/${f}`, "none")));
+  const images = await Promise.all(["back.webp", "front.webp", "maps.png"].map((f) => load(assets + f, "none")));
 
   // GL helpers
   function program(vert, frag) {
@@ -383,7 +389,7 @@ async function start() {
   // A large picture goes to the graphics card in strips, so no single frame has to wait for it.
   const pause = () => new Promise((done) => setTimeout(done, 12));
   const swap = async (name, set) => {
-    const img = await load(`assets/${name}`, "none"), { width: w, height: h } = img, fresh = gl.createTexture(), strip = still ? h : 192;
+    const img = await load(assets + name, "none"), { width: w, height: h } = img, fresh = gl.createTexture(), strip = still ? h : 192;
     gl.bindTexture(gl.TEXTURE_2D, fresh);
     gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(Math.max(w, h))) + 1, gl.RGBA8, w, h);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);

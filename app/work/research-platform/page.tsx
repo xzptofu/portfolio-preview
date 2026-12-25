@@ -1,11 +1,9 @@
-"use client";
-
-import { useEffect } from "react";
+import type { Metadata } from "next";
+import Moved from "../../components/moved";
 import { sitePath } from "../../site-path";
 
-// GitHub Pages cannot issue server-side redirects. Keep the old link usable.
+export const metadata: Metadata = { title: "Experience — Zhipan Xu" };
+
 export default function ResearchPlatform() {
-  const destination = sitePath("/#experience");
-  useEffect(() => { window.location.replace(destination); }, [destination]);
-  return <main><p>Company experience is on the homepage. <a href={destination}>Go to experience</a>.</p></main>;
+  return <Moved to={sitePath("/#experience")}>Experience is on the homepage</Moved>;
 }

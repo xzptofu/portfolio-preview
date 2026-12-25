@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import s from "./interactive-world-prototype.module.css";
+
+const messages = { idle: "", copied: "Copied", failed: "Copying is unavailable here. You can select the text above." };
 
 export default function Citation({ text }: { text: string }) {
-  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
+  const [status, setStatus] = useState<keyof typeof messages>("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   async function copy() {
@@ -14,14 +15,11 @@ export default function Citation({ text }: { text: string }) {
     timer.current = setTimeout(() => setStatus("idle"), 4000);
   }
   return (
-    <details className={s.citation}>
-      <summary><span className={s.citationLabel}>Cite this paper</span><span aria-hidden="true">+</span></summary>
-      <div className={s.citationBody}>
-        <div className={s.citationToolbar}><span>BibTeX</span><button type="button" onClick={copy}>{status === "copied" ? "Copied ✓" : "Copy citation"}</button></div>
-        <pre tabIndex={0} aria-label="BibTeX citation"><code>{text}</code></pre>
-        <p className="sr-only" role="status">{status === "copied" ? "Citation copied to clipboard." : ""}</p>
-        {status === "failed" && <p className={s.citationFailure} role="status">Copy is unavailable. You can select and copy the citation above.</p>}
-      </div>
+    <details className="citation">
+      <summary>Cite this paper</summary>
+      <pre tabIndex={0} aria-label="BibTeX citation"><code>{text}</code></pre>
+      <button type="button" onClick={copy}>Copy BibTeX</button>
+      <span role="status">{messages[status]}</span>
     </details>
   );
 }

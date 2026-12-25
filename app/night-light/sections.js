@@ -1,8 +1,15 @@
-"use strict";
 // Each section of the site lives on one island. This file owns the page around the
-// scene: navigation, panels, labels and addresses. main.js reads SITE to steer the
-// light and the camera, and fills in `changed` and `toWorld`.
-const SITE = (() => {
+// scene: navigation, panels, labels and addresses. scene.js reads the result to steer
+// the light and the camera, and fills in `changed` and `toWorld`.
+
+// Addresses the earlier homepage used.
+const MOVED = {
+  publications: "research", "topic-learning": "research", "topic-robotics": "research", "topic-signals": "projects", "topic-software": "projects",
+  "project-paper": "online-learning", "project-robotics": "safe-manipulation", "project-pynol": "pynol",
+  "project-cs289": "earnings-calls", "project-not-my-fault": "not-my-fault",
+};
+
+export function createSections() {
   // label: where the name sits; heart: where the light goes; look: what the camera
   // frames; reach: half-size of the clickable area. The first four follow the order
   // of `isles` in the scene shader.
@@ -88,7 +95,7 @@ const SITE = (() => {
   }
   // An address names a section, or one item inside it.
   function find(hash) {
-    const id = hash === "#publications" ? "research" : hash.slice(1), el = id && document.getElementById(id), panel = el && el.closest(".panel");
+    const name = hash.slice(1), id = Object.hasOwn(MOVED, name) ? MOVED[name] : name, el = id && document.getElementById(id), panel = el && el.closest(".panel");
     return [places.findIndex((place) => place.panel === panel), { item: el && el !== panel ? el : null }];
   }
   function go(hash) {
@@ -147,4 +154,4 @@ const SITE = (() => {
   site.isScene = isScene;
   { const [i, { item }] = find(location.hash); if (i >= 0) show(i, { item, focus: false }); }
   return site;
-})();
+}
