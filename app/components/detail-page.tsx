@@ -1,14 +1,32 @@
+import type { Viewport } from "next";
 import type { ReactNode } from "react";
-import { items, type Item } from "../interactive-projects";
+import { items } from "../interactive-projects";
 import { profile, sections } from "../portfolio";
 import { sitePath } from "../site-path";
-import Results from "./results";
 import "./detail-page.css";
 
 // Research and projects have pages of their own; the other sections live on the homepage.
 const address = (id: string) => sitePath(id === "research" || id === "projects" ? `/${id}/` : `/#${id}`);
 
-export default function DetailPage({ section, lead, figures }: { section: Item["section"]; lead: ReactNode; figures: Record<string, ReactNode> }) {
+export const viewport: Viewport = { themeColor: "#ffffff" };
+
+// One entry in a list: heading, who and where, links, description, and a small figure beside it.
+export function Entry({ id, byline, more, figure }: { id: string; byline?: ReactNode; more?: ReactNode; figure?: ReactNode }) {
+  const item = items.find((candidate) => candidate.id === id)!;
+  return (
+    <article id={id} aria-labelledby={`${id}-title`} className={figure ? "with-figure" : undefined}>
+      <div>
+        <h3 id={`${id}-title`}>{item.fullTitle ?? item.title}</h3>
+        {byline ?? <p className="byline">{item.meta}</p>}
+        <p>{item.description}</p>
+        {(item.links.length > 0 || more) && <div className="links">{item.links.map((link) => <a key={link.href} href={link.href}>{link.label}</a>)}{more}</div>}
+      </div>
+      {figure}
+    </article>
+  );
+}
+
+export default function DetailPage({ section, intro, children }: { section: "research" | "projects"; intro: ReactNode; children: ReactNode }) {
   const at = sections.findIndex(({ id }) => id === section), next = sections[at + 1];
   return (
     <div className="detail-page">
@@ -20,31 +38,12 @@ export default function DetailPage({ section, lead, figures }: { section: Item["
         </nav>
       </header>
       <main>
-        <div className="hero">
-          <img src={sitePath(`/night-light/${section}.webp`)} width="2000" height="800" alt="" fetchPriority="high" />
-          <div>
-            <h1>{sections[at].title}</h1>
-            <p>{lead}</p>
-          </div>
-        </div>
-        {items.filter((item) => item.section === section).map((item) => (
-          <article key={item.id} id={item.id} aria-labelledby={`${item.id}-title`}>
-            <div className="about">
-              <h2 id={`${item.id}-title`}>{item.fullTitle ?? item.title}</h2>
-              <p className="meta">{item.meta}</p>
-              {item.links.length > 0 && <p className="links">{item.links.map((link) => <a key={link.href} href={link.href}>{link.label}</a>)}</p>}
-            </div>
-            <div className="body">
-              <p className="summary">{item.summary}</p>
-              {item.details}
-              {item.results && <Results results={item.results} />}
-              {figures[item.id]}
-            </div>
-          </article>
-        ))}
+        <h1>{sections[at].title}</h1>
+        <p className="intro">{intro}</p>
+        {children}
       </main>
       <footer>
-        <a href={sitePath("/")}>Back to the islands</a>
+        <a href={sitePath("/")}>Home</a>
         <a href={address(next.id)}>Next: {next.title}</a>
       </footer>
     </div>

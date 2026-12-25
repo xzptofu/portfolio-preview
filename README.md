@@ -24,11 +24,11 @@ update the site.
 
 - `app/portfolio.tsx` holds the profile, the five sections, experience and
   education. `app/interactive-projects.tsx` holds every research item and
-  project. The homepage and the two detail pages all read their text from here.
+  project: `summary` is the homepage's text, `description` the detail page's.
 - `app/page.tsx` is the homepage. Each section is a panel beside its island.
   `app/night-light/` holds the animated scene; see `tools/night-light/README.md`.
-- `app/research/` and `app/projects/` are the detail pages, laid out by
-  `app/components/detail-page.tsx`.
+- `app/research/` and `app/projects/` are the detail pages, plain lists laid out
+  by `app/components/detail-page.tsx`.
 - `app/publications/` and `app/work/` forward old addresses. The table at the top
   of `app/night-light/sections.js` does the same for old `#` links.
 - `tools/portable-preview.py` makes a copy of the build that works from any
