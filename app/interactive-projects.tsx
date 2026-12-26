@@ -18,7 +18,7 @@ export const items: Item[] = [
     title: publication.title,
     mark: "NeurIPS 2024",
     meta: <>First author, with Lijun Zhang · <span>NeurIPS 2024</span></>,
-    summary: "Follow-the-perturbed-leader is optimal for non-convex losses, but only against a fixed comparator. We extend it to losses that change over time: a meta-algorithm tracks an ensemble of experts by randomized sampling, and its regret is of the same order as the known bounds for convex losses.",
+    summary: "We study online learning with non-convex losses when the best decision keeps shifting. Our algorithms adapt without knowing in advance how much the environment will change, and their dynamic and adaptive regret are of the same order as known bounds for convex losses.",
     links: [
       { label: "Paper", href: publication.url },
       { label: "PDF", href: publication.pdf },
