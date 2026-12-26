@@ -27,7 +27,7 @@ function fallback() {
   lay(); addEventListener("resize", lay);
 }
 
-const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance" });
+const gl = canvas.getContext("webgl2", { antialias: false, powerPreference: "high-performance" });
 const floats = gl && gl.getExtension("EXT_color_buffer_float");
 if (!floats) fallback(); else start().catch((err) => { console.error(err); fallback(); });
 
@@ -153,7 +153,7 @@ async function start() {
   const ring = (at, strength) => { rings[ringNext++ % 4] = { at: [...at], born: clock, strength }; };
   let time = 0, clock = 0, power = 0, aurora = 0, release = 0, landed = false, held = false, framed = [.5, .5], pointer = null, pointerAt = -99, view = viewSize(1);
   const density = () => Math.min(2, Math.max(small ? 1 : 1.5, devicePixelRatio || 1));
-  let whole = SITE.aside ? 1 : 0, plaza = SITE.aside ? 0 : 1; // the whole scene, or 0 for a painting on the page
+  let there = SITE.aside ? 0 : 1; // the white card: 0 out of the way, 1 in place
   let quality = 1; // share of the window's own sharpness the picture is drawn at
   const LAND = 2.3;
 
@@ -320,14 +320,14 @@ async function start() {
     let zoom = 1;
     if (beside || place && place.id !== "about") { // above the text the plaza keeps the other islands in view
       const [w, h] = viewSize(1), far = Math.hypot(cam.c[0] - framed[0], cam.c[1] - framed[1]);
-      const [across, down] = beside ? place.id === "about" ? [.55, .9] : [.435, .62] : [.40, .5];
+      const [across, down] = beside ? place.id === "about" ? [.56, .88] : [.46, .62] : [.40, .5];
       zoom = Math.max(beside ? .5 : 1, Math.min(1.85, (free.x1 - free.x0) * w / across, (free.y1 - free.y0) * h / down));
       zoom = 1 + (zoom - 1) * (1 - Math.min(.6, far * 1.2));
     }
     cam.z += (zoom - cam.z) * k;
     view = viewSize(cam.z);
-    // The picture must fill what shows; under the text, or around a painting, the camera may look past its edge.
-    const past = beside ? .3 : 0, span = [[-.065 - past, 1.065 + (1 - free.x1) * view[0]], [-.32 - past, 1.01 + past + (1 - free.y1) * view[1]]], room = view.map((v, i) => [span[i][0] + v / 2, span[i][1] - v / 2]);
+    // The picture must fill what shows; under the text the camera may look past its edge.
+    const span = [[-.065, 1.065 + (1 - free.x1) * view[0]], [-.32, 1.01 + (1 - free.y1) * view[1]]], room = view.map((v, i) => [span[i][0] + v / 2, span[i][1] - v / 2]);
     let want = [.5 + Math.max(-1, Math.min(1, (head[0] - .5) / .34)) * Math.max(0, room[0][1] - .5), 1];
     if (place) want = [look[0] - ((free.x0 + free.x1) / 2 - .5) * view[0], look[1] - ((free.y0 + free.y1) / 2 - .5) * view[1]];
     else if (clock < LAND + 1 && SITE.size[0] < SITE.size[1]) want[0] = PLAZA[0];
@@ -347,27 +347,29 @@ async function start() {
     onto(dst);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  // The night draws together into a painting, and opens up again. This goes by the
-  // window's clock, not the scene's, to stay with the text.
-  function gather(dt) {
-    whole = SITE.aside ? Math.min(1, whole + dt / 1.1) : Math.max(0, whole - dt / 1.25);
-    plaza += ((places[SITE.chosen]?.id === "about" ? 1 : 0) - plaza) * (1 - Math.exp(-dt * 3));
-  }
-  function painting() {
-    const screen = SITE.size[0] / SITE.size[1], open = whole ** 3, mix = (a, b) => a + (b - a) * open;
-    if (SITE.narrow()) return { frame: [0, 0, 0, 0], vignette: 1 };
-    return { frame: [mix(.23, .5), mix(.505, .5), mix(.23 * screen - .07, screen / 2 + .5), mix(.445, 1)], reach: mix(.43, 1.3), plaza: plaza * (1 - open), vignette: open };
-  }
+  // The card comes and goes by the window's clock, not the scene's, to stay with the text.
+  // It waits a moment for the camera to set off.
+  function bring(dt) { there = SITE.aside || !SITE.card ? Math.max(-.3, there - dt / .5) : Math.min(1, there + dt / .9); }
   function draw() {
     const camera = { centre: cam.c, view, time };
     const scene = { ...camera, back, front, maps, noise, cloudy: cloudy.a.tex, dye: dye.a.tex, awake: awake.a.tex, tilt: cam.tilt, head, power, aurora, isles, focus,
       marks: [0, 1, 2, 3].flatMap((i) => { const star = SITE.stars[i]; return star ? [...star.at, star.glow, 0] : [0, 0, 0, 0]; }),
       texel: [view[0] / hdr.w, view[1] / hdr.h], veil: still ? 0 : Math.max(0, 1 - clock / 2.6),
       rings: rings.flatMap((r) => { const age = clock - r.born; return [r.at[0], r.at[1], age * .34, r.strength * Math.exp(-age * 1.15)]; }) };
-    // Only the part beside the text is painted
+    // Nothing is painted behind the card, or where a phone's text covers the scene
+    const { card } = SITE, [w, h] = SITE.size, areas = [[0, 0, 1, SITE.shown]];
+    if (card && there === 1) {
+      const x0 = (card.left + 24) / w, x1 = (card.right - 24) / w, y0 = (card.top + 24) / h, y1 = (card.bottom - 24) / h;
+      areas.splice(0, 1, [0, 0, x0, 1], [x1, 0, 1, 1], [x0, 0, x1, y0], [x0, y1, x1, 1]);
+    }
     const paint = (dst) => {
-      onto(dst); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.floor(dst.h * (1 - SITE.shown[1])), Math.ceil(dst.w * (whole ? 1 : SITE.shown[0])), dst.h);
-      gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.SCISSOR_TEST);
+      onto(dst); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST);
+      for (const [x0, y0, x1, y1] of areas) {
+        const [l, r, low, high] = [x0 * dst.w, x1 * dst.w, (1 - y1) * dst.h, (1 - y0) * dst.h].map(Math.round);
+        gl.scissor(l, low, Math.max(0, r - l), Math.max(0, high - low));
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+      gl.disable(gl.SCISSOR_TEST);
     };
     gl.bindVertexArray(quad); gl.disable(gl.BLEND);
     use(P.soft, scene); paint(soft);
@@ -389,7 +391,8 @@ async function start() {
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
     for (let i = levels.length - 1; i > 0; i--) post(P.up, levels[i - 1], levels[i]);
     gl.disable(gl.BLEND);
-    post(P.grade, null, hdr, { bloom: levels[0].tex[0], ...camera, noise, front, tilt: cam.tilt, focus, window: SITE.size, ...painting() });
+    const open = card ? Math.max(0, there) : 0;
+    post(P.grade, null, hdr, { bloom: levels[0].tex[0], time, size: SITE.size, open: open * open * (3 - 2 * open), card: card ? [card.left, card.top, card.right, card.bottom] : [0, 0, 0, 0] });
     // Names ride on what they belong to: islands and lanterns lean with the light, stars against it
     const near = [cam.c[0] - cam.tilt[0], cam.c[1] - cam.tilt[1]];
     for (const { el, label } of places) SITE.put(el, ...label, near, view);
@@ -480,11 +483,11 @@ async function start() {
     if (SITE.chosen !== seen) { seen = SITE.chosen; awakeUntil = now + 5000; }
     const rest = seen >= 0 && now > awakeUntil && clock - pointerAt > 3;
     if (rest !== resting) { resting = rest; gaps = []; settleUntil = now + 300; }
-    if (!SITE.shown[0]) { settleUntil = now + 300; return; }
+    if (!SITE.shown) { settleUntil = now + 300; return; }
     if (resting && now - before < 30) return;
     const gap = (now - before) / 1000; before = now;
     if (gap < .25) pace += (Math.min(gap, 1 / 20) - pace) * .2; // even steps look smoother than exact ones
-    simulate(Math.max(1 / 240, pace)); gather(gap);
+    simulate(Math.max(1 / 240, pace)); bring(gap);
     draw();
     if (!resting) tune(now, gap);
     count(now);
@@ -495,7 +498,7 @@ async function start() {
     advance(seconds, path, skipDraw) {
       for (let t = 0; t < seconds; t += 1 / 30) {
         if (path) { pointer = path(t / seconds); pointerAt = clock; }
-        simulate(1 / 30); gather(1 / 30);
+        simulate(1 / 30); bring(1 / 30);
       }
       if (!skipDraw) draw();
     },
@@ -506,12 +509,12 @@ async function start() {
   if (still) { // one calm, fully lit frame
     window.nightLight.paused = true;
     clock = LAND - .01; head[0] = PLAZA[0]; head[1] = PLAZA[1];
-    const settle = () => { for (let i = 0; i < 90; i++) { simulate(1 / 30); gather(1 / 30); } draw(); };
+    const settle = () => { for (let i = 0; i < 90; i++) { simulate(1 / 30); bring(1 / 30); } draw(); };
     settle();
     addEventListener("resize", draw);
     SITE.changed = settle;
   } else requestAnimationFrame((now) => { before = now; frame(now); });
-  document.body.classList.add("wash"); // the canvas now paints the paper around it as well
-  canvas.addEventListener("webglcontextlost", () => document.body.classList.remove("wash"));
+  document.body.classList.add("live"); // the canvas now leaves the window for the card itself
+  canvas.addEventListener("webglcontextlost", () => document.body.classList.remove("live"));
 }
 }

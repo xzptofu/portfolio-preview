@@ -1,5 +1,5 @@
-// The homepage is a sheet of paper with the scene painted on it, and each of its sections
-// belongs to an island. This file brings the paper in, reads how far the visitor has scrolled and owns
+// The homepage is a white card over the scene, and each of its sections belongs to an
+// island. This file brings the card in, reads how far the visitor has scrolled and owns
 // navigation, labels and addresses. scene.js reads the result to steer the light and the
 // camera, fills in `changed` and `toWorld`, and calls `arrived` once the opening is over.
 
@@ -12,7 +12,7 @@ const MOVED = {
 
 export function createSections() {
   // label: where the name sits; heart: where the light goes; look: what the camera
-  // frames above the text, and plate: in the painting beside it; reach: half-size of the
+  // frames above the text, and plate: beside it; reach: half-size of the
   // clickable area. The first four follow the order
   // of `isles` in the scene shader.
   const places = [
@@ -20,17 +20,18 @@ export function createSections() {
     { id: "contact", label: [.715, .36], heart: [.73, .21], look: [.755, .19], plate: [.755, .16], reach: [.17, .2] },
     { id: "projects", label: [.235, .765], heart: [.25, .61], look: [.25, .615], plate: [.25, .59], reach: [.17, .2] },
     { id: "experience", label: [.755, .785], heart: [.785, .62], look: [.79, .63], plate: [.785, .60], reach: [.17, .2] },
-    { id: "about", label: [.522, .535], heart: [.522, .455], look: [.522, .45], plate: [.285, .40], reach: [.075, .075] },
+    { id: "about", label: [.522, .535], heart: [.522, .455], look: [.522, .45], plate: [.30, .41], reach: [.075, .075] },
   ];
   const root = document.documentElement, { body } = document, all = (q, from = document) => [...from.querySelectorAll(q)];
   const narrow = matchMedia("(max-width: 900px), (max-aspect-ratio: 1/1)"), calm = matchMedia("(prefers-reduced-motion: reduce)");
-  const main = document.querySelector("main"), reading = document.querySelector(".reading"), world = document.getElementById("world"), view = document.querySelector(".view");
+  const main = document.querySelector("main"), reading = document.querySelector(".reading"), world = document.getElementById("world"), view = document.querySelector(".view"), card = document.querySelector(".card");
   const site = {
-    places, chosen: -1, beckon: -1, aside: false, // whether the paper is out of the way
+    places, chosen: -1, beckon: -1, aside: false, // whether the card is out of the way
     narrow: () => narrow.matches,
     size: [innerWidth, innerHeight], // of the scene, which ignores a phone's folding address bar
-    free: { x0: 0, x1: 1, y0: 0, y1: 1 }, // the part of the window the paper leaves open
-    shown: [1, 1], // how much of the scene's width and height the paper leaves visible; see .paper
+    card: null, // where the card lies; on narrow screens the text comes in sheets instead
+    free: { x0: 0, x1: 1, y0: 0, y1: 1 }, // the part of the window the text leaves open
+    shown: 1, // how much of the scene's height the sheets leave visible
     stars: [], lanterns: [], lit: {}, pointed: null, changed() {}, signal() {}, arrived() {}, toWorld: null,
   };
   const labels = document.getElementById("labels");
@@ -67,13 +68,13 @@ export function createSections() {
   beacons("stars", "star", (i) => [[.13, -.165], [.205, -.125], [.308, -.15], [.265, -.20]][i % 4]);
   beacons("lanterns", "lantern", (i, n) => { const t = n > 1 ? i / (n - 1) * 2 - 1 : 0; return [.25 + Math.min(.135, .035 * n) * t, .42 + .012 * n * t * t / 2]; });
 
-  // Where the scene shows beside the paper: a column on the left, or a window above it on
-  // narrow screens.
+  // Where the scene shows beside the text: left of the card, or above it on narrow screens.
   function measure() {
     const [w, h] = site.size = [world.clientWidth || innerWidth, world.clientHeight || innerHeight], place = places[site.chosen];
+    site.card = narrow.matches ? null : card.getBoundingClientRect();
     if (!place) site.free = { x0: 0, x1: 1, y0: 0, y1: 1 };
     else if (narrow.matches) site.free = { x0: 0, x1: 1, y0: 0, y1: place.text.offsetTop / h };
-    else site.free = { x0: 0, x1: reading.offsetLeft / w - .06, y0: 60 / h, y1: 1 };
+    else site.free = { x0: 0, x1: site.card.left / w, y0: 50 / h, y1: 1 };
   }
   function choose(i) {
     if (i === site.chosen) return false;
@@ -84,10 +85,10 @@ export function createSections() {
     return true;
   }
 
-  // A first visit opens on the whole scene, then the paper comes in by itself, or at once
+  // A first visit opens on the whole scene, then the card comes in by itself, or at once
   // when the visitor scrolls. Afterwards it can be put aside to look at all the islands.
   let moving = 0, arrival = 0;
-  function paper(away, byHand = false) {
+  function show(away, byHand = false) {
     clearTimeout(arrival);
     if (away === site.aside) return;
     site.aside = away; moving = performance.now() + 1600;
@@ -96,13 +97,13 @@ export function createSections() {
     view.textContent = away ? "Back to the page" : "See all the islands";
     setTimeout(read, 1650); read();
   }
-  view.addEventListener("click", () => paper(!site.aside, true));
+  view.addEventListener("click", () => show(!site.aside, true));
   const opening = () => body.classList.contains("opening");
-  const wake = (e) => { if (site.aside && (opening() || performance.now() > moving - 700) && Math.abs(e.deltaY ?? 9) > 3) paper(false); };
+  const wake = (e) => { if (site.aside && (opening() || performance.now() > moving - 700) && Math.abs(e.deltaY ?? 9) > 3) show(false); };
   addEventListener("wheel", wake, { passive: true }); addEventListener("touchmove", wake, { passive: true });
   addEventListener("keydown", (e) => {
     const keys = opening() ? ["Tab", "Escape", "ArrowDown", "PageDown", "End", " "] : ["Escape", "ArrowDown", "PageDown"];
-    if (site.aside && keys.includes(e.key)) paper(false);
+    if (site.aside && keys.includes(e.key)) show(false);
   });
 
   // The section crossing a line across the window is the one being read. At the very top
@@ -124,7 +125,7 @@ export function createSections() {
       if (beacon !== site.lit[kind]) { site.lit[kind] = beacon; changed = true; }
     }
     const over = narrow.matches && places.some(({ text }) => { const box = text.getBoundingClientRect(); return box.top <= 0 && box.bottom >= h; });
-    site.shown = site.aside || performance.now() < moving ? [1, 1] : over ? [0, 0] : narrow.matches ? [1, .68] : [reading.offsetLeft / site.size[0] + .01, 1];
+    site.shown = site.aside || performance.now() < moving || !narrow.matches ? 1 : over ? 0 : .68;
     if (changed) site.changed();
   }
   addEventListener("scroll", read, { passive: true });
@@ -142,7 +143,7 @@ export function createSections() {
     try { history.pushState(null, "", hash.length > 1 ? hash : location.pathname + location.search); } catch { /* the page may not own its address */ }
     const distance = el === body ? scrollY : Math.abs(el.getBoundingClientRect().top);
     steadyUntil = performance.now() + 1200;
-    if (hidden) { paper(false); arrive("instant"); height = scrollY; return read(); }
+    if (hidden) { show(false); arrive("instant"); height = scrollY; return read(); }
     if (calm.matches) return arrive("instant");
     if (distance < innerHeight * 1.3) return arrive("smooth");
     travelling = true;
@@ -160,7 +161,7 @@ export function createSections() {
     const name = location.hash.slice(1);
     if (Object.hasOwn(MOVED, name)) document.getElementById(MOVED[name]).scrollIntoView({ behavior: "instant" });
   };
-  addEventListener("hashchange", old); addEventListener("popstate", () => paper(false));
+  addEventListener("hashchange", old); addEventListener("popstate", () => show(false));
   const size = () => { for (const { el } of [...site.stars, ...site.lanterns]) el.inset = el.offsetWidth / 2 + 8; };
   const settle = () => { measure(); size(); read(); };
   addEventListener("resize", settle); document.fonts?.ready.then(settle);
@@ -173,7 +174,7 @@ export function createSections() {
     return list.find(({ now, at }) => { const [u, v] = now || at; return Math.hypot((x - u) / .032, (y - v) / .05) < 1; }) || null;
   }
   // The islands themselves can be clicked, and so can a star or a lantern. A click on
-  // anything else in the scene puts the paper aside, or brings it back.
+  // anything else in the scene puts the card aside, or brings it back.
   function under(e) {
     const [x, y] = locate(e);
     let best = -1, least = 1;
@@ -183,12 +184,12 @@ export function createSections() {
     });
     return best;
   }
-  const onScene = ({ target: el, clientX }) => (el === body || el === root || el === world || el.classList?.contains("sky"))
-    && (site.aside || narrow.matches || clientX < innerWidth * .46); // further right is text
+  const onCard = (x, y) => !site.aside && site.card && x > site.card.left && x < site.card.right && y > site.card.top && y < site.card.bottom;
+  const onScene = ({ target: el, clientX, clientY }) => (el === body || el === root || el === world || el.classList?.contains("sky")) && !onCard(clientX, clientY);
   addEventListener("click", (e) => {
     if (!onScene(e) || !site.toWorld || !body.classList.contains("landed")) return;
     const beacon = beaconUnder(e), i = under(e);
-    if (beacon) go(`#${beacon.item.id}`); else if (i >= 0 && i !== site.chosen) go(`#${places[i].id}`); else paper(!site.aside, true);
+    if (beacon) go(`#${beacon.item.id}`); else if (i >= 0 && i !== site.chosen) go(`#${places[i].id}`); else show(!site.aside, true);
   });
   addEventListener("pointermove", (e) => {
     if (e.pointerType === "touch" || !site.toWorld) return;
@@ -198,17 +199,17 @@ export function createSections() {
     if (scene && site.chosen < 0) mark(i);
   });
 
-  site.put = (el, x, y, centre, view, inset = 0) => { // inset keeps a name inside the window
-    const [w, h] = site.size, edge = site.aside || narrow.matches ? 0 : w * .05, left = ((x - centre[0]) / view[0] + .5) * w;
-    el.style.transform = `translate(${inset ? Math.max(edge + inset, Math.min(w - inset, left)) : left}px,${((y - centre[1]) / view[1] + .5) * h}px) translate(-50%,-50%)`;
+  site.put = (el, x, y, centre, view, inset = 0) => { // inset keeps a name inside the open part
+    const [w, h] = site.size, end = site.aside || !site.card ? w : site.card.left, left = ((x - centre[0]) / view[0] + .5) * w;
+    el.style.transform = `translate(${inset ? Math.max(inset, Math.min(end - inset, left)) : left}px,${((y - centre[1]) / view[1] + .5) * h}px) translate(-50%,-50%)`;
   };
   site.onScene = onScene;
   old();
   const back = performance.getEntriesByType("navigation")[0]?.type === "back_forward";
   if (!location.hash && scrollY < 10 && !back && !calm.matches) {
-    paper(true);
-    arrival = setTimeout(() => paper(false), Math.max(800, 3400 - performance.now())); // never keep anyone waiting for the scene
-    site.arrived = () => { if (opening()) { clearTimeout(arrival); arrival = setTimeout(() => paper(false), 600); } };
+    show(true);
+    arrival = setTimeout(() => show(false), Math.max(800, 3400 - performance.now())); // never keep anyone waiting for the scene
+    site.arrived = () => { if (opening()) { clearTimeout(arrival); arrival = setTimeout(() => show(false), 600); } };
   }
   root.classList.add("js");
   settle();
