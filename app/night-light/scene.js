@@ -37,7 +37,7 @@ async function start() {
     if (!res.ok) throw new Error(`${url}: ${res.status}`);
     return createImageBitmap(await res.blob(), { premultiplyAlpha, colorSpaceConversion: "none" });
   };
-  const images = await Promise.all(["back.webp", "front.webp", "maps.png"].map((f) => load(assets + f, "none")));
+  const images = await Promise.all(["back.webp", "front.webp", "maps.png", "edge-side.webp"].map((f) => load(assets + f, "none")));
 
   // GL helpers
   function program(vert, frag) {
@@ -85,7 +85,7 @@ async function start() {
     t.swap = () => { [t.a, t.b] = [t.b, t.a]; };
     return t;
   }
-  let [back, front, maps] = images.map((img) => texture(0, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img, { mips: true }));
+  let [back, front, maps, edge] = images.map((img) => texture(0, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img, { mips: true }));
 
   // Tiling value noise, smoothed, for mist, ripples and the waking edge.
   const N = 256, bytes = new Uint8Array(N * N * 4);
@@ -153,6 +153,7 @@ async function start() {
   const ring = (at, strength) => { rings[ringNext++ % 4] = { at: [...at], born: clock, strength }; };
   let time = 0, clock = 0, power = 0, aurora = 0, release = 0, landed = false, held = false, framed = [.5, .5], pointer = null, pointerAt = -99, view = viewSize(1);
   const density = () => Math.min(2, Math.max(small ? 1 : 1.5, devicePixelRatio || 1));
+  let sheet = SITE.aside ? 1 : 0; // the paper beside the scene: 0 in place, 1 put aside
   let quality = 1; // share of the window's own sharpness the picture is drawn at
   const LAND = 2.3;
 
@@ -185,7 +186,7 @@ async function start() {
   addEventListener("resize", resize); resize();
   const toWorld = ([x, y]) => [cam.c[0] + (x - .5) * view[0], cam.c[1] + (y - .5) * view[1]];
   const follow = (e) => {
-    if (!SITE.isScene(e.target) && !e.target.closest?.("#labels")) { pointerAt = -99; return; }
+    if (!SITE.onScene(e) && !e.target.closest?.("#labels")) { pointerAt = -99; return; }
     pointer = [e.clientX / SITE.size[0], e.clientY / SITE.size[1]]; pointerAt = clock;
   };
   SITE.toWorld = toWorld;
@@ -193,7 +194,7 @@ async function start() {
   addEventListener("pointermove", follow);
   addEventListener("pointerdown", (e) => {
     follow(e);
-    if (landed && SITE.isScene(e.target)) ring(toWorld(pointer), .8);
+    if (landed && SITE.onScene(e)) ring(toWorld(pointer), .8);
   });
   document.addEventListener("pointerleave", () => { pointerAt = -99; });
 
@@ -344,6 +345,8 @@ async function start() {
     onto(dst);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
+  // The paper comes in by the window's clock, not the scene's, to stay with the text.
+  function slide(dt) { sheet = SITE.aside ? Math.min(1, sheet + dt / 1.1) : Math.max(0, sheet - dt / 1.25); }
   function draw() {
     const camera = { centre: cam.c, view, time };
     const scene = { ...camera, back, front, maps, noise, cloudy: cloudy.a.tex, dye: dye.a.tex, awake: awake.a.tex, tilt: cam.tilt, head, power, aurora, isles, focus,
@@ -352,7 +355,7 @@ async function start() {
       rings: rings.flatMap((r) => { const age = clock - r.born; return [r.at[0], r.at[1], age * .34, r.strength * Math.exp(-age * 1.15)]; }) };
     // Only the part beside the text is painted
     const paint = (dst) => {
-      onto(dst); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.floor(dst.h * (1 - SITE.shown[1])), Math.ceil(dst.w * SITE.shown[0]), dst.h);
+      onto(dst); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.floor(dst.h * (1 - SITE.shown[1])), Math.ceil(dst.w * (sheet ? 1 : SITE.shown[0])), dst.h);
       gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.SCISSOR_TEST);
     };
     gl.bindVertexArray(quad); gl.disable(gl.BLEND);
@@ -375,7 +378,7 @@ async function start() {
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
     for (let i = levels.length - 1; i > 0; i--) post(P.up, levels[i - 1], levels[i]);
     gl.disable(gl.BLEND);
-    post(P.grade, null, hdr, { bloom: levels[0].tex[0], time });
+    post(P.grade, null, hdr, { bloom: levels[0].tex[0], time, edge, noise, window: SITE.size, paper: SITE.narrow() ? [0, 0] : [.335 + .67 * sheet ** 3, .14] });
     // Names ride on what they belong to: islands and lanterns lean with the light, stars against it
     const near = [cam.c[0] - cam.tilt[0], cam.c[1] - cam.tilt[1]];
     for (const { el, label } of places) SITE.put(el, ...label, near, view);
@@ -470,7 +473,7 @@ async function start() {
     if (resting && now - before < 30) return;
     const gap = (now - before) / 1000; before = now;
     if (gap < .25) pace += (Math.min(gap, 1 / 20) - pace) * .2; // even steps look smoother than exact ones
-    simulate(Math.max(1 / 240, pace));
+    simulate(Math.max(1 / 240, pace)); slide(gap);
     draw();
     if (!resting) tune(now, gap);
     count(now);
@@ -481,7 +484,7 @@ async function start() {
     advance(seconds, path, skipDraw) {
       for (let t = 0; t < seconds; t += 1 / 30) {
         if (path) { pointer = path(t / seconds); pointerAt = clock; }
-        simulate(1 / 30);
+        simulate(1 / 30); slide(1 / 30);
       }
       if (!skipDraw) draw();
     },
@@ -492,10 +495,12 @@ async function start() {
   if (still) { // one calm, fully lit frame
     window.nightLight.paused = true;
     clock = LAND - .01; head[0] = PLAZA[0]; head[1] = PLAZA[1];
-    const settle = () => { for (let i = 0; i < 90; i++) simulate(1 / 30); draw(); };
+    const settle = () => { for (let i = 0; i < 90; i++) { simulate(1 / 30); slide(1 / 30); } draw(); };
     settle();
     addEventListener("resize", draw);
     SITE.changed = settle;
   } else requestAnimationFrame((now) => { before = now; frame(now); });
+  document.body.classList.add("wash"); // the canvas now paints the paper as well
+  canvas.addEventListener("webglcontextlost", () => document.body.classList.remove("wash"));
 }
 }
