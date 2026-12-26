@@ -393,12 +393,24 @@ SHADERS.down = POST + `void main(){
 SHADERS.up = POST + `void main(){
   o = vec4((texture(src,uv+vec2(-px.x*2.,0.)).rgb+texture(src,uv+vec2(px.x*2.,0.)).rgb+texture(src,uv+vec2(0.,px.y*2.)).rgb+texture(src,uv-vec2(0.,px.y*2.)).rgb
     +2.*(texture(src,uv+px).rgb+texture(src,uv-px).rgb+texture(src,uv+vec2(px.x,-px.y)).rgb+texture(src,uv+vec2(-px.x,px.y)).rgb))/12.,1.); }`;
-SHADERS.grade = POST + `uniform sampler2D bloom; uniform float time;
+// The finished picture. Beside the text it is thinned like watercolour until only the paper
+// is left: thinned paint keeps its hue, where mixing in white would turn it grey.
+SHADERS.grade = POST + `uniform sampler2D bloom, edge, noise; uniform float time;
+uniform vec2 paper, window; // where the edge starts and how wide it is, in window widths; the window's size
+const vec3 PAPER = vec3(251.,248.,241.)/255.; // --paper in home.css
 float hash(vec2 p){ p=fract(p*vec2(123.34,345.45)); p+=dot(p,p+34.345); return fract(p.x*p.y); }
 void main(){
+  float left = 1., x = paper.y>0. ? (uv.x-paper.x)/paper.y : 0.; // how much paint is left
+  if(x>0.) left = x<1. ? (1.-textureLod(edge,vec2(x,1.-uv.y),0.).a)*smoothstep(1.,.97,x) : 0.;
+  if(left<.005){ o = vec4(PAPER,1.); return; }
   vec3 c = texture(src,uv).rgb;
   vec3 near = (texture(src,uv+vec2(px.x,0.)).rgb+texture(src,uv-vec2(px.x,0.)).rgb+texture(src,uv+vec2(0.,px.y)).rgb+texture(src,uv-vec2(0.,px.y)).rgb)*.25;
   c = max(c+clamp(c-near,-.10,.10)*.8,0.);
+  if(left<.7){ // wet paint runs
+    vec3 wet = vec3(0.); float far = 12.*(1.-left);
+    for(int i=0;i<16;i++){ float r = sqrt((float(i)+.5)/16.), a = float(i)*2.39996; wet += min(textureLod(src,uv+vec2(cos(a),sin(a))*r*far/window,0.).rgb,1.6); }
+    c = mix(c,wet/16.,smoothstep(.7,.3,left));
+  }
   c += texture(bloom,uv).rgb*.18;
   vec3 raw = c; float top = max(c.r,max(c.g,c.b)); // roll highlights off by brightness, so lamps keep their colour
   c *= mix(1.32,(1.-exp(-top*1.32))/max(top,1e-4),smoothstep(0.,.55,top));
@@ -406,5 +418,14 @@ void main(){
   c = mix(c,c*c*(3.-2.*c),.34);
   c = mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.06);
   float v = length((uv-.5)*vec2(1.,.92)); c *= 1.-.36*smoothstep(.38,.8,v);
-  o = vec4(c+(hash(gl_FragCoord.xy+fract(time))-.5)*.012,1.);
+  if(left<1.){
+    vec2 at = uv*window;
+    float grain = textureLod(noise,at/90.,0.).x+textureLod(noise,at/53.+.3,0.).x-1.;
+    left = min(1.,left*(1.+.26*grain*smoothstep(1.,.4,left)*smoothstep(0.,.05,left)));
+    float thin = 1.-left;
+    vec3 paint = mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.+.45*thin);
+    paint = clamp(mix(paint,vec3(.13,.24,.50),.30*thin),.02,1.2);
+    c = mix(PAPER*pow(paint,vec3(left)),c,smoothstep(.72,1.,left));
+  }
+  o = vec4(c+(hash(gl_FragCoord.xy+fract(time))-.5)*.012*min(1.,left*4.),1.);
 }`;

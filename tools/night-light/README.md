@@ -21,6 +21,9 @@ pointer's light passes. The code is in `app/night-light/`, its pictures in
   `data-lantern` is a lantern. Only the one being read is bright and named.
 - `data-note` on a section is the small line under its island's name.
 - Items have addresses too, such as `#pynol`.
+- Beside the text the last shader thins the scene like watercolour, so its colours run
+  into the paper instead of turning grey. The canvas paints that paper too; the page's
+  own `.paper` stands in before the scene starts and where WebGL2 is missing.
 - On narrow screens each section opens with a window onto its island, and its sheet of
   paper then scrolls over it.
 - Waking all four islands raises the aurora. Each island also has its own effect:

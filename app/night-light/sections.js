@@ -25,7 +25,8 @@ export function createSections() {
   const narrow = matchMedia("(max-width: 900px), (max-aspect-ratio: 1/1)"), calm = matchMedia("(prefers-reduced-motion: reduce)");
   const main = document.querySelector("main"), reading = document.querySelector(".reading"), world = document.getElementById("world"), view = document.querySelector(".view");
   const site = {
-    places, chosen: -1, beckon: -1,
+    places, chosen: -1, beckon: -1, aside: false, // whether the paper is out of the way
+    narrow: () => narrow.matches,
     size: [innerWidth, innerHeight], // of the scene, which ignores a phone's folding address bar
     free: { x0: 0, x1: 1, y0: 0, y1: 1 }, // the part of the window the paper leaves open
     shown: [1, 1], // how much of the scene's width and height the paper leaves visible; see .paper
@@ -84,23 +85,23 @@ export function createSections() {
 
   // A first visit opens on the whole scene, then the paper comes in by itself, or at once
   // when the visitor scrolls. Afterwards it can be put aside to look at all the islands.
-  let aside = false, moving = 0, arrival = 0;
+  let moving = 0, arrival = 0;
   function paper(away, byHand = false) {
     clearTimeout(arrival);
-    if (away === aside) return;
-    aside = away; moving = performance.now() + 1500;
+    if (away === site.aside) return;
+    site.aside = away; moving = performance.now() + 1600;
     body.classList.toggle("wide", away); body.classList.toggle("opening", away && !byHand);
     reading.inert = away && byHand;
     view.textContent = away ? "Back to the page" : "See all the islands";
-    setTimeout(read, 1550); read();
+    setTimeout(read, 1650); read();
   }
-  view.addEventListener("click", () => paper(!aside, true));
+  view.addEventListener("click", () => paper(!site.aside, true));
   const opening = () => body.classList.contains("opening");
-  const wake = (e) => { if (aside && (opening() || performance.now() > moving - 700) && Math.abs(e.deltaY ?? 9) > 3) paper(false); };
+  const wake = (e) => { if (site.aside && (opening() || performance.now() > moving - 700) && Math.abs(e.deltaY ?? 9) > 3) paper(false); };
   addEventListener("wheel", wake, { passive: true }); addEventListener("touchmove", wake, { passive: true });
   addEventListener("keydown", (e) => {
     const keys = opening() ? ["Tab", "Escape", "ArrowDown", "PageDown", "End", " "] : ["Escape", "ArrowDown", "PageDown"];
-    if (aside && keys.includes(e.key)) paper(false);
+    if (site.aside && keys.includes(e.key)) paper(false);
   });
 
   // The section crossing a line across the window is the one being read. At the very top
@@ -116,13 +117,13 @@ export function createSections() {
       height = scrollY;
     }
     if (travelling) return;
-    let changed = choose(aside ? -1 : route.findLast((i) => top(narrow.matches ? places[i].part : places[i].text) <= line) ?? route[0]);
+    let changed = choose(site.aside ? -1 : route.findLast((i) => top(narrow.matches ? places[i].part : places[i].text) <= line) ?? route[0]);
     for (const kind of ["stars", "lanterns"]) {
       const beacon = site[kind].findLast(({ item }) => top(item) <= line) || site[kind][0];
       if (beacon !== site.lit[kind]) { site.lit[kind] = beacon; changed = true; }
     }
     const over = narrow.matches && places.some(({ text }) => { const box = text.getBoundingClientRect(); return box.top <= 0 && box.bottom >= h; });
-    site.shown = aside || performance.now() < moving ? [1, 1] : over ? [0, 0] : narrow.matches ? [1, .68] : [reading.offsetLeft / site.size[0] + .01, 1];
+    site.shown = site.aside || performance.now() < moving ? [1, 1] : over ? [0, 0] : narrow.matches ? [1, .68] : [reading.offsetLeft / site.size[0] + .01, 1];
     if (changed) site.changed();
   }
   addEventListener("scroll", read, { passive: true });
@@ -130,7 +131,7 @@ export function createSections() {
   // A neighbour is scrolled to. For anything further the text fades out and in again
   // while the camera flies straight there, rather than past every island on the way.
   function go(hash) {
-    const el = hash.length > 1 ? document.getElementById(hash.slice(1)) : body, hidden = aside;
+    const el = hash.length > 1 ? document.getElementById(hash.slice(1)) : body, hidden = site.aside;
     if (!el) return;
     const arrive = (behavior) => {
       if (el === body) scrollTo({ top: 0, behavior }); else el.scrollIntoView({ behavior });
@@ -181,15 +182,16 @@ export function createSections() {
     });
     return best;
   }
-  const isScene = (el) => el === body || el === root || el === world || el.classList?.contains("sky");
+  const onScene = ({ target: el, clientX }) => (el === body || el === root || el === world || el.classList?.contains("sky"))
+    && (site.aside || narrow.matches || clientX < innerWidth * .44); // further right is paper
   addEventListener("click", (e) => {
-    if (!isScene(e.target) || !site.toWorld || !body.classList.contains("landed")) return;
+    if (!onScene(e) || !site.toWorld || !body.classList.contains("landed")) return;
     const beacon = beaconUnder(e), i = under(e);
-    if (beacon) go(`#${beacon.item.id}`); else if (i >= 0 && i !== site.chosen) go(`#${places[i].id}`); else paper(!aside, true);
+    if (beacon) go(`#${beacon.item.id}`); else if (i >= 0 && i !== site.chosen) go(`#${places[i].id}`); else paper(!site.aside, true);
   });
   addEventListener("pointermove", (e) => {
     if (e.pointerType === "touch" || !site.toWorld) return;
-    const scene = isScene(e.target), i = scene ? under(e) : -1, beacon = scene ? beaconUnder(e) : null;
+    const scene = onScene(e), i = scene ? under(e) : -1, beacon = scene ? beaconUnder(e) : null;
     if (scene) site.pointed = beacon;
     body.classList.toggle("over", !!beacon || (i >= 0 && i !== site.chosen));
     if (scene && site.chosen < 0) mark(i);
@@ -199,7 +201,7 @@ export function createSections() {
     const [w, h] = site.size, left = ((x - centre[0]) / view[0] + .5) * w;
     el.style.transform = `translate(${inset ? Math.max(inset, Math.min(w - inset, left)) : left}px,${((y - centre[1]) / view[1] + .5) * h}px) translate(-50%,-50%)`;
   };
-  site.isScene = isScene;
+  site.onScene = onScene;
   old();
   const back = performance.getEntriesByType("navigation")[0]?.type === "back_forward";
   if (!location.hash && scrollY < 10 && !back && !calm.matches) {
