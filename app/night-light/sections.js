@@ -119,8 +119,8 @@ export function createSections() {
       height = scrollY;
     }
     if (travelling) return;
-    // Items are shorter than sections: the one nearest the top is being read.
-    const itemLine = Math.min(line, 184);
+    // Items can be only a few lines long, so theirs is just below where a jump stops (14 or 64 px).
+    const itemLine = Math.min(line, narrow.matches ? 90 : 140);
     let changed = choose(site.aside ? -1 : route.findLast((i) => top(narrow.matches ? places[i].part : places[i].text) <= line) ?? route[0]);
     for (const kind of ["stars", "lanterns"]) {
       const beacon = site[kind].findLast(({ item }) => top(item) <= itemLine) || site[kind][0];
