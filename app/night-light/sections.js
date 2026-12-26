@@ -119,9 +119,11 @@ export function createSections() {
       height = scrollY;
     }
     if (travelling) return;
+    // Items are shorter than sections: the one nearest the top is being read.
+    const itemLine = Math.min(line, 184);
     let changed = choose(site.aside ? -1 : route.findLast((i) => top(narrow.matches ? places[i].part : places[i].text) <= line) ?? route[0]);
     for (const kind of ["stars", "lanterns"]) {
-      const beacon = site[kind].findLast(({ item }) => top(item) <= line) || site[kind][0];
+      const beacon = site[kind].findLast(({ item }) => top(item) <= itemLine) || site[kind][0];
       if (beacon !== site.lit[kind]) { site.lit[kind] = beacon; changed = true; }
     }
     const over = narrow.matches && places.some(({ text }) => { const box = text.getBoundingClientRect(); return box.top <= 0 && box.bottom >= h; });
