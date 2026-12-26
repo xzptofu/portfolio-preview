@@ -1,5 +1,5 @@
-// The homepage is a sheet of paper over the scene, and each of its sections belongs to an
-// island. This file brings the paper in, reads how far the visitor has scrolled and owns
+// The homepage is a sheet of paper with the scene painted on it, and each of its sections
+// belongs to an island. This file brings the paper in, reads how far the visitor has scrolled and owns
 // navigation, labels and addresses. scene.js reads the result to steer the light and the
 // camera, fills in `changed` and `toWorld`, and calls `arrived` once the opening is over.
 
@@ -12,14 +12,15 @@ const MOVED = {
 
 export function createSections() {
   // label: where the name sits; heart: where the light goes; look: what the camera
-  // frames; reach: half-size of the clickable area. The first four follow the order
+  // frames above the text, and plate: in the painting beside it; reach: half-size of the
+  // clickable area. The first four follow the order
   // of `isles` in the scene shader.
   const places = [
-    { id: "research", label: [.215, .345], heart: [.265, .2], look: [.255, .07], reach: [.17, .2] },
-    { id: "contact", label: [.715, .36], heart: [.73, .21], look: [.755, .19], reach: [.17, .2] },
-    { id: "projects", label: [.235, .765], heart: [.25, .61], look: [.25, .615], reach: [.17, .2] },
-    { id: "experience", label: [.755, .785], heart: [.785, .62], look: [.79, .63], reach: [.17, .2] },
-    { id: "about", label: [.522, .535], heart: [.522, .455], look: [.522, .45], reach: [.075, .075] },
+    { id: "research", label: [.215, .345], heart: [.265, .2], look: [.255, .07], plate: [.235, .125], reach: [.17, .2] },
+    { id: "contact", label: [.715, .36], heart: [.73, .21], look: [.755, .19], plate: [.755, .16], reach: [.17, .2] },
+    { id: "projects", label: [.235, .765], heart: [.25, .61], look: [.25, .615], plate: [.25, .59], reach: [.17, .2] },
+    { id: "experience", label: [.755, .785], heart: [.785, .62], look: [.79, .63], plate: [.785, .60], reach: [.17, .2] },
+    { id: "about", label: [.522, .535], heart: [.522, .455], look: [.522, .45], plate: [.285, .40], reach: [.075, .075] },
   ];
   const root = document.documentElement, { body } = document, all = (q, from = document) => [...from.querySelectorAll(q)];
   const narrow = matchMedia("(max-width: 900px), (max-aspect-ratio: 1/1)"), calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -183,7 +184,7 @@ export function createSections() {
     return best;
   }
   const onScene = ({ target: el, clientX }) => (el === body || el === root || el === world || el.classList?.contains("sky"))
-    && (site.aside || narrow.matches || clientX < innerWidth * .44); // further right is paper
+    && (site.aside || narrow.matches || clientX < innerWidth * .46); // further right is text
   addEventListener("click", (e) => {
     if (!onScene(e) || !site.toWorld || !body.classList.contains("landed")) return;
     const beacon = beaconUnder(e), i = under(e);
@@ -198,8 +199,8 @@ export function createSections() {
   });
 
   site.put = (el, x, y, centre, view, inset = 0) => { // inset keeps a name inside the window
-    const [w, h] = site.size, left = ((x - centre[0]) / view[0] + .5) * w;
-    el.style.transform = `translate(${inset ? Math.max(inset, Math.min(w - inset, left)) : left}px,${((y - centre[1]) / view[1] + .5) * h}px) translate(-50%,-50%)`;
+    const [w, h] = site.size, edge = site.aside || narrow.matches ? 0 : w * .05, left = ((x - centre[0]) / view[0] + .5) * w;
+    el.style.transform = `translate(${inset ? Math.max(edge + inset, Math.min(w - inset, left)) : left}px,${((y - centre[1]) / view[1] + .5) * h}px) translate(-50%,-50%)`;
   };
   site.onScene = onScene;
   old();

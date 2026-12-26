@@ -7,11 +7,11 @@ pointer's light passes. The code is in `app/night-light/`, its pictures in
 - `sections.js` brings in the paper, reads the scroll and owns navigation, names and
   addresses; `scene.js` owns the light, the camera and the drawing; `shaders.js` holds
   the shaders; `start.tsx` starts them once React has the page.
-- A first visit opens on the whole scene, then the paper with the text slides in by
-  itself, or at once when the visitor scrolls. An address with a `#`, going back and
+- A first visit opens on the whole scene, then the night draws together into a painting
+  on paper and the text appears beside it, or at once when the visitor scrolls. An address with a `#`, going back and
   reduced motion skip the opening.
-- A click on the sky, or on the button, puts the paper aside to show all the islands,
-  and brings it back.
+- A click on the painting's sky, or on the button, opens it up to show all the islands,
+  and folds it back.
 - As the text scrolls the camera flies to the island of the section being read: plaza
   for the about text, observatory for research, greenhouse for experience and
   education, workshop for projects, signal station for contact.
@@ -21,9 +21,10 @@ pointer's light passes. The code is in `app/night-light/`, its pictures in
   `data-lantern` is a lantern. Only the one being read is bright and named.
 - `data-note` on a section is the small line under its island's name.
 - Items have addresses too, such as `#pynol`.
-- Beside the text the last shader thins the scene like watercolour, so its colours run
-  into the paper instead of turning grey. The canvas paints that paper too; the page's
-  own `.paper` stands in before the scene starts and where WebGL2 is missing.
+- The last shader makes the painting: the sky thins like watercolour on every side, so its
+  colours run into the paper instead of turning grey, and the islands stay whole. The
+  canvas paints that paper too; the page's own `.paper` stands in before the scene starts
+  and where WebGL2 is missing. `plate` in `sections.js` frames each island.
 - On narrow screens each section opens with a window onto its island, and its sheet of
   paper then scrolls over it.
 - Waking all four islands raises the aurora. Each island also has its own effect:
@@ -43,5 +44,5 @@ pointer's light passes. The code is in `app/night-light/`, its pictures in
 - `upscale.py` enlarges `public/prototype-art/research-world.png` with
   Real-ESRGAN (BSD-3-Clause, weights downloaded separately).
 - `build-layers.py` splits the result into the layers in `public/night-light/`.
-- `paper-edge.py` draws the edges where the night runs into the paper.
+- `paper-edge.py` draws the edges where the night runs out on the paper.
 - `public/og-night-light.jpg` is a still frame of the scene.
