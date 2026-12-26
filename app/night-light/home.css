@@ -89,6 +89,17 @@ dt { color: var(--quiet); }
 dd { margin: 0; }
 dd i { padding-right: .07em; }
 
+/* Where there is room, a figure stands beside the results it belongs to. */
+@media (min-width: 1200px) {
+  .beside { display: grid; grid-template-columns: fit-content(42%) minmax(0, 1fr); column-gap: 5.5%; }
+  .beside > * { grid-column: 1/-1; }
+  .beside > dl { grid-column: 1; margin-top: 20px; }
+  .beside > figure { grid-column: 2; max-width: none; margin: 20px 0 0; }
+  .beside > .links { order: 1; }
+  .beside dl div { display: block; padding: 10px 0 11px; border-top: 1px solid var(--line); }
+  .beside dt { font-size: calc(16 * var(--u)); }
+}
+
 /* An opened abstract or citation takes a row of its own under the links. */
 .links { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 22px; margin-top: 6px; }
 .links > a, summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--link); text-decoration: none; }
@@ -108,7 +119,7 @@ button + span { margin-left: 14px; color: var(--quiet); font-size: calc(16 * var
 
 figure { max-width: calc(440 * var(--u)); margin: 14px 0 6px; }
 figure img { display: block; width: 100%; height: auto; border-radius: 4px; }
-figcaption { margin-top: 10px; color: var(--quiet); font-size: calc(16 * var(--u)); line-height: 1.45; }
+figcaption { text-wrap: pretty; margin-top: 10px; color: var(--quiet); font-size: calc(16 * var(--u)); line-height: 1.45; }
 .legend { display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: calc(16 * var(--u)); }
 .legend span { display: inline-flex; align-items: center; gap: 7px; }
 .unit { margin: 8px 0 6px !important; color: var(--quiet); font-size: calc(15 * var(--u)); line-height: 1.3; }
