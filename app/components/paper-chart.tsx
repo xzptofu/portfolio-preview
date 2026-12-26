@@ -11,7 +11,7 @@ const styles = [
 export default function PaperChart() {
   const { width, height, xTicks, yTicks, series } = paperChartData;
   return (
-    <figure>
+    <figure className="chart">
       <div role="img" aria-label="Line chart of cumulative loss over 200 rounds in an abruptly changing environment. FTPL climbs to about 5,130. FTPL-A and FTPL-D+ nearly coincide and end at about 3,340.">
         <div className="legend">
           {series.map((item, i) => (

@@ -8,11 +8,8 @@ export type Item = {
   mark: string; // the name beside its star or lantern in the scene
   meta: ReactNode;
   summary: ReactNode;
-  results?: { label: string; value: ReactNode }[];
   links: { label: string; href: string }[];
 };
-
-const VT = <i>V<sub>T</sub></i>;
 
 export const items: Item[] = [
   {
@@ -22,12 +19,6 @@ export const items: Item[] = [
     mark: "NeurIPS 2024",
     meta: <>First author, with Lijun Zhang · <span>NeurIPS 2024</span></>,
     summary: "Follow-the-perturbed-leader is optimal for non-convex losses, but only against a fixed comparator. We extend it to losses that change over time: a meta-algorithm tracks an ensemble of experts by randomized sampling, and its regret is of the same order as the known bounds for convex losses.",
-    results: [
-      { label: "Dynamic regret", value: <><i>O</i>(<i>T</i><sup>2/3</sup>({VT} + 1)<sup>1/3</sup>), {VT} unknown</> },
-      { label: "Adaptive regret", value: <><i>O</i>((<i>τ</i> log <i>T</i>)<sup>1/2</sup>) on any length-<i>τ</i> interval</> },
-      { label: "Meta-imitation", value: "cumulative loss 34.8% below FTPL" },
-      { label: "Robust 5-shot CUB", value: "accuracy up 9.93 points after shifts" },
-    ],
     links: [
       { label: "Paper", href: publication.url },
       { label: "PDF", href: publication.pdf },
