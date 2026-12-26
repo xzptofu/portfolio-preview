@@ -37,7 +37,7 @@ async function start() {
     if (!res.ok) throw new Error(`${url}: ${res.status}`);
     return createImageBitmap(await res.blob(), { premultiplyAlpha, colorSpaceConversion: "none" });
   };
-  const images = await Promise.all(["back.webp", "front.webp", "maps.png", "edge-side.webp"].map((f) => load(assets + f, "none")));
+  const images = await Promise.all(["back.webp", "front.webp", "maps.png"].map((f) => load(assets + f, "none")));
 
   // GL helpers
   function program(vert, frag) {
@@ -85,7 +85,7 @@ async function start() {
     t.swap = () => { [t.a, t.b] = [t.b, t.a]; };
     return t;
   }
-  let [back, front, maps, edge] = images.map((img) => texture(0, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img, { mips: true }));
+  let [back, front, maps] = images.map((img) => texture(0, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img, { mips: true }));
 
   // Tiling value noise, smoothed, for mist, ripples and the waking edge.
   const N = 256, bytes = new Uint8Array(N * N * 4);
@@ -153,7 +153,7 @@ async function start() {
   const ring = (at, strength) => { rings[ringNext++ % 4] = { at: [...at], born: clock, strength }; };
   let time = 0, clock = 0, power = 0, aurora = 0, release = 0, landed = false, held = false, framed = [.5, .5], pointer = null, pointerAt = -99, view = viewSize(1);
   const density = () => Math.min(2, Math.max(small ? 1 : 1.5, devicePixelRatio || 1));
-  let sheet = SITE.aside ? 1 : 0; // the paper beside the scene: 0 in place, 1 put aside
+  let whole = SITE.aside ? 1 : 0, plaza = SITE.aside ? 0 : 1; // the whole scene, or 0 for a painting on the page
   let quality = 1; // share of the window's own sharpness the picture is drawn at
   const LAND = 2.3;
 
@@ -316,18 +316,20 @@ async function start() {
     // Camera: leans towards the light and follows it on narrow screens. For a chosen
     // place it closes in, centred in the space beside the text, easing back on long trips.
     const k = 1 - Math.exp(-dt * (clock < LAND + 1 ? 1.25 : 2.1)), place = places[SITE.chosen], { free } = SITE;
+    const beside = place && !SITE.narrow(), look = beside && place.plate || place?.look;
     let zoom = 1;
-    if (place && place.id !== "about") { // the plaza keeps the other islands in view
+    if (beside || place && place.id !== "about") { // above the text the plaza keeps the other islands in view
       const [w, h] = viewSize(1), far = Math.hypot(cam.c[0] - framed[0], cam.c[1] - framed[1]);
-      zoom = Math.max(1, Math.min(1.85, (free.x1 - free.x0) * w / .40, (free.y1 - free.y0) * h / .5));
+      const [across, down] = beside ? place.id === "about" ? [.55, .9] : [.435, .62] : [.40, .5];
+      zoom = Math.max(beside ? .5 : 1, Math.min(1.85, (free.x1 - free.x0) * w / across, (free.y1 - free.y0) * h / down));
       zoom = 1 + (zoom - 1) * (1 - Math.min(.6, far * 1.2));
     }
     cam.z += (zoom - cam.z) * k;
     view = viewSize(cam.z);
-    // The picture must fill what shows; beyond it, under the text, the camera may look past the edge.
-    const span = [[-.065, 1.065 + (1 - free.x1) * view[0]], [-.32, 1.01 + (1 - free.y1) * view[1]]], room = view.map((v, i) => [span[i][0] + v / 2, span[i][1] - v / 2]);
+    // The picture must fill what shows; under the text, or around a painting, the camera may look past its edge.
+    const past = beside ? .3 : 0, span = [[-.065 - past, 1.065 + (1 - free.x1) * view[0]], [-.32 - past, 1.01 + past + (1 - free.y1) * view[1]]], room = view.map((v, i) => [span[i][0] + v / 2, span[i][1] - v / 2]);
     let want = [.5 + Math.max(-1, Math.min(1, (head[0] - .5) / .34)) * Math.max(0, room[0][1] - .5), 1];
-    if (place) want = [place.look[0] - ((free.x0 + free.x1) / 2 - .5) * view[0], place.look[1] - ((free.y0 + free.y1) / 2 - .5) * view[1]];
+    if (place) want = [look[0] - ((free.x0 + free.x1) / 2 - .5) * view[0], look[1] - ((free.y0 + free.y1) / 2 - .5) * view[1]];
     else if (clock < LAND + 1 && SITE.size[0] < SITE.size[1]) want[0] = PLAZA[0];
     framed = want;
     for (const i of [0, 1]) {
@@ -345,8 +347,17 @@ async function start() {
     onto(dst);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  // The paper comes in by the window's clock, not the scene's, to stay with the text.
-  function slide(dt) { sheet = SITE.aside ? Math.min(1, sheet + dt / 1.1) : Math.max(0, sheet - dt / 1.25); }
+  // The night draws together into a painting, and opens up again. This goes by the
+  // window's clock, not the scene's, to stay with the text.
+  function gather(dt) {
+    whole = SITE.aside ? Math.min(1, whole + dt / 1.1) : Math.max(0, whole - dt / 1.25);
+    plaza += ((places[SITE.chosen]?.id === "about" ? 1 : 0) - plaza) * (1 - Math.exp(-dt * 3));
+  }
+  function painting() {
+    const screen = SITE.size[0] / SITE.size[1], open = whole ** 3, mix = (a, b) => a + (b - a) * open;
+    if (SITE.narrow()) return { frame: [0, 0, 0, 0], vignette: 1 };
+    return { frame: [mix(.23, .5), mix(.505, .5), mix(.23 * screen - .07, screen / 2 + .5), mix(.445, 1)], reach: mix(.43, 1.3), plaza: plaza * (1 - open), vignette: open };
+  }
   function draw() {
     const camera = { centre: cam.c, view, time };
     const scene = { ...camera, back, front, maps, noise, cloudy: cloudy.a.tex, dye: dye.a.tex, awake: awake.a.tex, tilt: cam.tilt, head, power, aurora, isles, focus,
@@ -355,7 +366,7 @@ async function start() {
       rings: rings.flatMap((r) => { const age = clock - r.born; return [r.at[0], r.at[1], age * .34, r.strength * Math.exp(-age * 1.15)]; }) };
     // Only the part beside the text is painted
     const paint = (dst) => {
-      onto(dst); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.floor(dst.h * (1 - SITE.shown[1])), Math.ceil(dst.w * (sheet ? 1 : SITE.shown[0])), dst.h);
+      onto(dst); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.floor(dst.h * (1 - SITE.shown[1])), Math.ceil(dst.w * (whole ? 1 : SITE.shown[0])), dst.h);
       gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.SCISSOR_TEST);
     };
     gl.bindVertexArray(quad); gl.disable(gl.BLEND);
@@ -378,7 +389,7 @@ async function start() {
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
     for (let i = levels.length - 1; i > 0; i--) post(P.up, levels[i - 1], levels[i]);
     gl.disable(gl.BLEND);
-    post(P.grade, null, hdr, { bloom: levels[0].tex[0], time, edge, noise, window: SITE.size, paper: SITE.narrow() ? [0, 0] : [.335 + .67 * sheet ** 3, .14] });
+    post(P.grade, null, hdr, { bloom: levels[0].tex[0], ...camera, noise, front, tilt: cam.tilt, focus, window: SITE.size, ...painting() });
     // Names ride on what they belong to: islands and lanterns lean with the light, stars against it
     const near = [cam.c[0] - cam.tilt[0], cam.c[1] - cam.tilt[1]];
     for (const { el, label } of places) SITE.put(el, ...label, near, view);
@@ -473,7 +484,7 @@ async function start() {
     if (resting && now - before < 30) return;
     const gap = (now - before) / 1000; before = now;
     if (gap < .25) pace += (Math.min(gap, 1 / 20) - pace) * .2; // even steps look smoother than exact ones
-    simulate(Math.max(1 / 240, pace)); slide(gap);
+    simulate(Math.max(1 / 240, pace)); gather(gap);
     draw();
     if (!resting) tune(now, gap);
     count(now);
@@ -484,7 +495,7 @@ async function start() {
     advance(seconds, path, skipDraw) {
       for (let t = 0; t < seconds; t += 1 / 30) {
         if (path) { pointer = path(t / seconds); pointerAt = clock; }
-        simulate(1 / 30); slide(1 / 30);
+        simulate(1 / 30); gather(1 / 30);
       }
       if (!skipDraw) draw();
     },
@@ -495,12 +506,12 @@ async function start() {
   if (still) { // one calm, fully lit frame
     window.nightLight.paused = true;
     clock = LAND - .01; head[0] = PLAZA[0]; head[1] = PLAZA[1];
-    const settle = () => { for (let i = 0; i < 90; i++) { simulate(1 / 30); slide(1 / 30); } draw(); };
+    const settle = () => { for (let i = 0; i < 90; i++) { simulate(1 / 30); gather(1 / 30); } draw(); };
     settle();
     addEventListener("resize", draw);
     SITE.changed = settle;
   } else requestAnimationFrame((now) => { before = now; frame(now); });
-  document.body.classList.add("wash"); // the canvas now paints the paper as well
+  document.body.classList.add("wash"); // the canvas now paints the paper around it as well
   canvas.addEventListener("webglcontextlost", () => document.body.classList.remove("wash"));
 }
 }

@@ -264,7 +264,7 @@ void main(){
 
   float inside = step(0.,pf.x)*step(pf.x,1.)*step(0.,pf.y)*step(pf.y,1.);
   float away = focus.z*smoothstep(1.,1.4,length((pf-focus.xy-vec2(0.,.055)*focus.w)/(vec2(.20,.195)*focus.w)));
-  vec4 f = texture(front,pf,-.7+away*3.2)*vec4(1.,1.,1.,inside), m = texture(maps,pf)*inside;
+  vec4 f = texture(front,pf,-.7+away*2.6)*vec4(1.,1.,1.,inside), m = texture(maps,pf)*inside;
   // The water map is coarse; the detailed picture says where each strand runs.
   float strand = clamp((f.b-f.r-.16)/.30,0.,1.)*clamp((f.g-.30)/.40,0.,1.);
   m.g = mix(m.g,smoothstep(.02,.3,m.g)*strand,f.a);
@@ -322,7 +322,7 @@ void main(){
   }
 
   if(f.a>.004){
-    float a = awakeAt(pf,0.), sharp = log2(float(textureSize(front,0).x)*texel.x)+away*3.2;
+    float a = awakeAt(pf,0.), sharp = log2(float(textureSize(front,0).x)*texel.x)+away*2.6;
     float grain = textureLod(cloudy,pf*K*1.5,max(0.,log2(2730.*texel.x))).x, edge = (grain-.28)*1.15;
     float lit = smoothstep(edge,edge+.32,a), rim = lit*(1.-lit)*4.*smoothstep(.3,.75,a);
     float l = lum(f.rgb);
@@ -355,7 +355,7 @@ void main(){
     }
     // Flowing water
     isl += m.g*vec3(.30,.72,1.)*(.08+.85*pulse)*(.45+.6*lit);
-    isl = mix(isl,mix(vec3(lum(isl)),isl,.55)*vec3(.27,.32,.46),away);
+    isl = mix(isl,mix(vec3(lum(isl)),isl,.5)*vec3(.24,.34,.58)+vec3(.020,.050,.135),away); // distance turns it blue
     c = mix(c,isl,f.a);
   }
   c += (1.-f.a)*m.g*vec3(.30,.72,1.)*pulse*.5*(1.-away*.7);
@@ -393,15 +393,30 @@ SHADERS.down = POST + `void main(){
 SHADERS.up = POST + `void main(){
   o = vec4((texture(src,uv+vec2(-px.x*2.,0.)).rgb+texture(src,uv+vec2(px.x*2.,0.)).rgb+texture(src,uv+vec2(0.,px.y*2.)).rgb+texture(src,uv-vec2(0.,px.y*2.)).rgb
     +2.*(texture(src,uv+px).rgb+texture(src,uv-px).rgb+texture(src,uv+vec2(px.x,-px.y)).rgb+texture(src,uv+vec2(-px.x,px.y)).rgb))/12.,1.); }`;
-// The finished picture. Beside the text it is thinned like watercolour until only the paper
-// is left: thinned paint keeps its hue, where mixing in white would turn it grey.
-SHADERS.grade = POST + `uniform sampler2D bloom, edge, noise; uniform float time;
-uniform vec2 paper, window; // where the edge starts and how wide it is, in window widths; the window's size
+// The finished picture. Beside the text it is a painting on paper: its sky runs out like
+// watercolour on every side, while the islands stay whole. Thinned paint keeps its hue,
+// where mixing in white would turn it grey.
+SHADERS.grade = POST + `uniform sampler2D bloom, noise, front; uniform float time, reach, plaza, vignette;
+uniform vec2 centre, view, tilt, window; // the camera, and the window's size
+uniform vec4 frame, focus; // the painting's middle, and half its size in window heights; the chosen place
 const vec3 PAPER = vec3(251.,248.,241.)/255.; // --paper in home.css
 float hash(vec2 p){ p=fract(p*vec2(123.34,345.45)); p+=dot(p,p+34.345); return fract(p.x*p.y); }
+float painted(vec2 q){ // how much paint there is, from 0 to 1
+  vec2 at = q*vec2(window.x/window.y,1.)*900., d = abs(q-frame.xy)*vec2(window.x/window.y,1.)-frame.zw+.26;
+  float mid = textureLod(noise,at/800.+.4,0.).x-.5, fine = textureLod(noise,at/260.,0.).x-.5;
+  float rim = length(max(d,0.))+min(max(d.x,d.y),0.)-.26+(textureLod(noise,at/2300.+.13,0.).x-.5)*.13+mid*.056+fine*.016;
+  float sky = 1.-smoothstep(-.17,0.,rim), end = q.x+mid*.05+fine*.03, soft = .05+.16*vignette;
+  if(sky>=1. || end>reach+soft) return sky;
+  vec2 pf = centre+(q-.5)*view-tilt+vec2(0.,sin(time*.55)*.0022);
+  if(any(notEqual(clamp(pf,0.,1.),pf))) return sky;
+  float isle = smoothstep(.35,.9,textureLod(front,pf,max(0.,log2(float(textureSize(front,0).x)*view.x*px.x))).a);
+  isle *= 1.-focus.z*smoothstep(1.,1.4,length((pf-focus.xy-vec2(0.,.055)*focus.w)/(vec2(.20,.195)*focus.w)));
+  // Beside the about text the picture ends with the plaza; the paths beyond it fade.
+  float kept = max(1.-smoothstep(.50,.55,pf.x+mid*.04),1.-smoothstep(.75,1.2,length((pf-vec2(.522,.462))/vec2(.085,.115))+mid*.5));
+  return max(sky,isle*(1.-smoothstep(reach,reach+soft,end))*smoothstep(0.,.05,end)*(1.-smoothstep(.9,.985,q.y+mid*.05+fine*.03))*mix(1.,kept,plaza));
+}
 void main(){
-  float left = 1., x = paper.y>0. ? (uv.x-paper.x)/paper.y : 0.; // how much paint is left
-  if(x>0.) left = x<1. ? (1.-textureLod(edge,vec2(x,1.-uv.y),0.).a)*smoothstep(1.,.97,x) : 0.;
+  float left = frame.z>0. ? painted(vec2(uv.x,1.-uv.y)) : 1.;
   if(left<.005){ o = vec4(PAPER,1.); return; }
   vec3 c = texture(src,uv).rgb;
   vec3 near = (texture(src,uv+vec2(px.x,0.)).rgb+texture(src,uv-vec2(px.x,0.)).rgb+texture(src,uv+vec2(0.,px.y)).rgb+texture(src,uv-vec2(0.,px.y)).rgb)*.25;
@@ -417,7 +432,7 @@ void main(){
   c = mix(c,1.-exp(-raw*1.32),.72);
   c = mix(c,c*c*(3.-2.*c),.34);
   c = mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.06);
-  float v = length((uv-.5)*vec2(1.,.92)); c *= 1.-.36*smoothstep(.38,.8,v);
+  float v = length((uv-.5)*vec2(1.,.92)); c *= 1.-.36*smoothstep(.38,.8,v)*vignette;
   if(left<1.){
     vec2 at = uv*window;
     float grain = textureLod(noise,at/90.,0.).x+textureLod(noise,at/53.+.3,0.).x-1.;
