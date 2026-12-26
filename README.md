@@ -24,7 +24,7 @@ update the site.
 
 - `app/portfolio.tsx` holds the profile, the five sections, experience and
   education. `app/interactive-projects.tsx` holds every research item and project.
-- `app/page.tsx` is the whole site: a sheet of paper with one section after another,
+- `app/page.tsx` is the whole site: a white card with one section after another,
   each beside its island. `app/night-light/` holds the animated scene; see
   `tools/night-light/README.md`.
 - `app/publications/`, `app/projects/` and `app/work/` forward old addresses. The

@@ -90,7 +90,7 @@ export default function Home() {
       <noscript dangerouslySetInnerHTML={{ __html: painted }} />
       <div className="sky" aria-hidden="true"><canvas id="world" /></div>
       <div id="labels" aria-hidden="true" />
-      <div className="paper" aria-hidden="true" />
+      <div className="card" aria-hidden="true" />
       <div className="cover" aria-hidden="true">
         <div className="name">
           <div>{profile.name}</div>
