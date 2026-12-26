@@ -30,7 +30,7 @@ export const items: Item[] = [
     title: "Safe robotic manipulation",
     mark: "Safe manipulation",
     meta: "BAIR · In progress",
-    summary: "I use reinforcement learning and online collision avoidance for safe robotic manipulation, aiming to raise task success and cut the cost of runtime safeguards. I built a custom MJX-Warp environment for PPO training and for fine-tuning diffusion policies.",
+    summary: "I am working on safe robotic manipulation policies with reinforcement learning, using a custom MJX-Warp environment for PPO training and diffusion-policy fine-tuning.",
     links: [],
   },
   {
