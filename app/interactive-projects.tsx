@@ -29,7 +29,7 @@ export const items: Item[] = [
     section: "research",
     title: "Safe robotic manipulation",
     mark: "Safe manipulation",
-    meta: "BAIR · In progress",
+    meta: "In progress",
     summary: "I am working on safe robotic manipulation policies with reinforcement learning, using a custom MJX-Warp environment for PPO training and diffusion-policy fine-tuning.",
     links: [],
   },
@@ -59,7 +59,7 @@ export const items: Item[] = [
     section: "projects",
     title: "Not My Fault",
     mark: "Not My Fault",
-    meta: "Cal Hacks 13.0 · Collaborative prototype",
+    meta: "Cal Hacks 13.0",
     summary: "An Overwatch replay reviewer where Judge Murphy, Sojourn’s dog, examines up to five players’ perspectives of one fight and returns a verdict with clickable evidence, a subjective blame estimate, and advice for the next match. I worked on reconstruction, judgment, and evidence auditing.",
     links: [
       { label: "GitHub", href: "https://github.com/LuQilin6/OverJudge" },
