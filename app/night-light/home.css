@@ -4,8 +4,10 @@
    while the card is put aside, .opening while a first visit still waits for it, and .live
    once the scene runs and cuts that window itself. */
 :root { color-scheme: light; --paper: #fbf8f1; --night: #f6efdf; --ink: #1a2130; --quiet: #586174; --line: #ddd6c6; --link: #1d4c9f;
-  --top: 64px; --foot: 22px; --side: max(16px, 2.4vw); --across: min(52vw, 780px); scroll-padding: var(--top) 0 60px; }
-body { font-size: 18px; line-height: 1.52; }
+  --top: 64px; --foot: 22px; --side: max(16px, 2.4vw); --across: min(60vw, 1060px);
+  --u: clamp(1px, .0735vw, 1.2px); /* text sizes are in these: on a wide window the text grows with the card */
+  scroll-padding: var(--top) 0 60px; }
+body { font-size: calc(18 * var(--u)); line-height: 1.52; }
 .sky { position: fixed; z-index: 2; inset: 0 0 auto; height: 100lvh; background: url(/portfolio-preview/night-light/back.webp) center/cover; pointer-events: none;
   --l: calc(100% - var(--side) - var(--across)); --r: calc(100% - var(--side)); --b: calc(100% - var(--foot));
   clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, calc(var(--l) + 10px) var(--top), calc(var(--r) - 10px) var(--top), calc(var(--r) - 3px) calc(var(--top) + 3px), var(--r) calc(var(--top) + 10px), var(--r) calc(var(--b) - 10px), calc(var(--r) - 3px) calc(var(--b) - 3px), calc(var(--r) - 10px) var(--b), calc(var(--l) + 10px) var(--b), calc(var(--l) + 3px) calc(var(--b) - 3px), var(--l) calc(var(--b) - 10px), var(--l) calc(var(--top) + 10px), calc(var(--l) + 3px) calc(var(--top) + 3px), calc(var(--l) + 10px) var(--top), 0 0); }
@@ -58,28 +60,27 @@ body:not(.landed) #labels { opacity: 0; }
 .name div { font-size: clamp(46px, 5.4vw, 84px); font-weight: 380; line-height: .95; letter-spacing: -.035em; }
 .name p { margin: 12px auto 0; font-size: 17px; line-height: 1.35; text-wrap: balance; }
 
-.part { position: relative; display: flow-root; padding: 36px clamp(24px, 3.2vw, 50px) 26px; }
+.part { position: relative; display: flow-root; padding: 36px clamp(24px, 3.75vw, 72px) 26px; }
 .part:last-child { min-height: calc(100vh - var(--top) - var(--foot)); }
-.text { max-width: 680px; }
 .text p { margin: 0; }
 .text > p + p { margin-top: 10px; }
 .text a { color: var(--link); }
-h1 { margin: 0 0 10px; font-size: 44px; font-weight: 440; line-height: 1.1; letter-spacing: -.022em; }
-h1 span { margin-left: 4px; color: var(--quiet); font-size: 24px; font-weight: 400; letter-spacing: 0; white-space: nowrap; }
-h2 { margin: 0; padding-bottom: 6px; border-bottom: 1px solid var(--line); font-size: 29px; font-weight: 450; line-height: 1.2; letter-spacing: -.014em; }
+h1 { margin: 0 0 10px; font-size: calc(44 * var(--u)); font-weight: 440; line-height: 1.1; letter-spacing: -.022em; }
+h1 span { margin-left: 4px; color: var(--quiet); font-size: calc(24 * var(--u)); font-weight: 400; letter-spacing: 0; white-space: nowrap; }
+h2 { margin: 0; padding-bottom: 6px; border-bottom: 1px solid var(--line); font-size: calc(29 * var(--u)); font-weight: 450; line-height: 1.2; letter-spacing: -.014em; }
 h2:not(:first-child) { margin-top: 40px; scroll-margin-top: 36px; }
 h2 + p { margin-top: 14px !important; }
-h3 { margin: 0; font-size: 21px; font-weight: 600; line-height: 1.3; text-wrap: pretty; }
+h3 { margin: 0; font-size: calc(21 * var(--u)); font-weight: 600; line-height: 1.3; text-wrap: pretty; }
 h1:focus, h2:focus, h3:focus { outline: 0; }
 #about .links { margin-top: 4px; }
-.portrait { float: right; width: 124px; height: auto; margin: 4px 0 14px 28px; border-radius: 6px; }
+.portrait { float: right; width: calc(124 * var(--u)); height: auto; margin: 4px 0 14px 28px; border-radius: 6px; }
 
 article { clear: both; padding: 18px 0 12px; }
-.byline { margin: 4px 0 10px !important; color: var(--quiet); font-size: 17px; line-height: 1.5; }
+.byline { margin: 4px 0 10px !important; color: var(--quiet); font-size: calc(17 * var(--u)); line-height: 1.5; }
 .byline strong { color: var(--ink); font-weight: 600; }
 .byline span { white-space: nowrap; }
 .when { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 24px; }
-.when span { color: var(--quiet); font-size: 17px; }
+.when span { color: var(--quiet); font-size: calc(17 * var(--u)); }
 .when + .byline:last-child { margin-bottom: 0 !important; }
 
 dl { margin: 14px 0 0; }
@@ -97,29 +98,29 @@ summary::-webkit-details-marker { display: none; }
 summary::after { content: "+"; display: inline-block; margin-left: 6px; color: var(--quiet); }
 details[open] { flex: 1 0 100%; padding-bottom: 16px; }
 details[open] summary::after { content: "−"; }
-details p { font-size: 17px; }
+details p { font-size: calc(17 * var(--u)); }
 details img { display: block; width: 100%; height: auto; margin: 4px 0 10px; }
 .on-white { mix-blend-mode: multiply; }
-pre { margin: 2px 0 12px; padding: 16px 18px; border-radius: 4px; background: #f1ebdc; font: 14px/1.6 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
-button { min-height: 44px; padding: 0 16px; border: 1px solid #a9a394; border-radius: 4px; background: none; color: inherit; font: inherit; font-size: 16px; cursor: pointer; }
+pre { margin: 2px 0 12px; padding: 16px 18px; border-radius: 4px; background: #f1ebdc; font: calc(14 * var(--u))/1.6 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+button { min-height: 44px; padding: 0 16px; border: 1px solid #a9a394; border-radius: 4px; background: none; color: inherit; font: inherit; font-size: calc(16 * var(--u)); cursor: pointer; }
 button:hover { border-color: var(--ink); }
-button + span { margin-left: 14px; color: var(--quiet); font-size: 16px; }
+button + span { margin-left: 14px; color: var(--quiet); font-size: calc(16 * var(--u)); }
 
-figure { max-width: 440px; margin: 14px 0 6px; }
+figure { max-width: calc(440 * var(--u)); margin: 14px 0 6px; }
 figure img { display: block; width: 100%; height: auto; border-radius: 4px; }
-figcaption { margin-top: 10px; color: var(--quiet); font-size: 16px; line-height: 1.45; }
-.legend { display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: 16px; }
+figcaption { margin-top: 10px; color: var(--quiet); font-size: calc(16 * var(--u)); line-height: 1.45; }
+.legend { display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: calc(16 * var(--u)); }
 .legend span { display: inline-flex; align-items: center; gap: 7px; }
-.unit { margin: 8px 0 6px !important; color: var(--quiet); font-size: 15px; line-height: 1.3; }
+.unit { margin: 8px 0 6px !important; color: var(--quiet); font-size: calc(15 * var(--u)); line-height: 1.3; }
 .plot { position: relative; margin: 0 10px 28px 20px; }
 .plot > svg { display: block; width: 100%; height: auto; }
-.plot span { position: absolute; color: var(--quiet); font-size: 15px; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
+.plot span { position: absolute; color: var(--quiet); font-size: calc(15 * var(--u)); line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
 .plot .y { right: calc(100% + 8px); transform: translateY(-50%); }
 .plot .x { top: calc(100% + 7px); transform: translateX(-50%); }
-.axis { color: var(--quiet); font-size: 15px; line-height: 1.3; text-align: center; }
+.axis { color: var(--quiet); font-size: calc(15 * var(--u)); line-height: 1.3; text-align: center; }
 
 ul { margin: 8px 0 0; padding: 0; list-style: none; }
-li a { display: inline-flex; align-items: center; min-height: 46px; font-size: 20px; overflow-wrap: anywhere; }
+li a { display: inline-flex; align-items: center; min-height: 46px; font-size: calc(20 * var(--u)); overflow-wrap: anywhere; }
 
 .meter { position: fixed; z-index: 5; left: 12px; bottom: 12px; padding: 4px 10px; border-radius: 4px; background: #050b1ae0; color: #fff; font: 14px/1.5 ui-monospace, monospace; pointer-events: none; }
 
@@ -128,7 +129,7 @@ li a { display: inline-flex; align-items: center; min-height: 46px; font-size: 2
 @media (max-width: 900px), (max-aspect-ratio: 1/1) {
   /* Each section opens with a window onto its island, and its white sheet scrolls over it.
      The navigation sits within reach of a thumb and leaves while the visitor reads on. */
-  :root { scroll-padding: 0; }
+  :root { --u: 1px; scroll-padding: 0; }
   .sky { z-index: 0; clip-path: none; pointer-events: auto; }
   .sky::before, .sky::after { display: none; }
   #labels { z-index: 0; }
