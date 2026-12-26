@@ -62,7 +62,7 @@ function ItemList({ section }: { section: Item["section"] }) {
   return items.filter((item) => item.section === section).map((item) => {
     const { byline = item.meta, figure, more } = extras[item.id] ?? {};
     return (
-      <article key={item.id} id={item.id} {...{ [beacon]: item.mark }}>
+      <article key={item.id} id={item.id} className={item.results && figure ? "beside" : undefined} {...{ [beacon]: item.mark }}>
         <h3>{item.title}</h3>
         <p className="byline">{byline}</p>
         <p>{item.summary}</p>
