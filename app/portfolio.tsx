@@ -18,8 +18,8 @@ export const profile = {
 export const sections = [
   { id: "about", title: "About", note: "UC Berkeley · Nanjing University" },
   { id: "research", title: "Research", note: "NeurIPS 2024 · BAIR" },
+  { id: "experience", title: "Experience", note: "BAIR · EvoQuant · X-Square" },
   { id: "projects", title: "Projects", note: "LLM return prediction · Cal Hacks" },
-  { id: "experience", title: "Experience", note: "EvoQuant · X-Square · BAIR" },
   { id: "contact", title: "Contact", note: "Email · Scholar · GitHub" },
 ] as const;
 
@@ -41,7 +41,7 @@ export const experiences: { organization: string; role: string; period: string; 
   },
   {
     organization: "EvoQuant Technology", role: "Quantitative Researcher", period: "May 2025 — Aug 2026",
-    summary: "Deep learning for cross-commodity futures forecasting: tabular and sequence models, a learnable layer that shares features across 100+ instruments, and losses that account for turnover and transaction costs.",
+    summary: "Built machine-learning systems for quantitative research on commodity futures.",
   },
   {
     organization: "X-Square Asset", role: "Quantitative Research Intern", period: "Feb 2025 — May 2025",

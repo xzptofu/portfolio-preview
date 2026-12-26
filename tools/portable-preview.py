@@ -26,7 +26,7 @@ button.addEventListener("click", async () => {
 });
 </script>"""
 ABOUT = {
-    "index": "A personal homepage told in one continuous scroll over floating islands at night. The camera flies from island to island as the text moves on: a plaza for the about text and education, an observatory for research, a workshop for projects, a greenhouse for experience and a signal station for contact. The paper comes with authors, venue, abstract, figure and citation. An animated, illustrated WebGL portfolio.",
+    "index": "An academic homepage on a sheet of paper laid over floating islands at night, with a watercolour edge between the two. It opens on the whole scene, then the paper slides in. The camera flies from island to island as the text scrolls: a plaza for the about text, an observatory for research, a greenhouse for experience and education, a workshop for projects and a signal station for contact. The publication comes with authors, venue, abstract, figure and citation. An animated, illustrated WebGL portfolio.",
 }
 pages = {"index": ("home.css", SCENE + COPY)}
 
