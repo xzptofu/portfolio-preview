@@ -23,7 +23,7 @@ export default function PaperChart() {
         </div>
         <p className="unit">Cumulative loss (×10³)</p>
         <div className="plot">
-          <svg viewBox={`0 0 ${width} ${height}`}>
+          <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none">
             <g stroke="#ddd6c6">
               {yTicks.map((tick) => <line key={tick.value} x1="0" x2={width} y1={tick.position} y2={tick.position} vectorEffect="non-scaling-stroke" />)}
             </g>
@@ -35,7 +35,7 @@ export default function PaperChart() {
         </div>
         <p className="axis">Round</p>
       </div>
-      <figcaption>Cumulative loss in meta-imitation learning when the environment changes abruptly. Shaded bands show standard deviation across five runs. Figure 3(b) of the paper.</figcaption>
+      <figcaption>Meta-imitation learning in an abruptly changing environment (Figure 3b).</figcaption>
     </figure>
   );
 }
