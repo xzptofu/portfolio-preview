@@ -18,7 +18,7 @@ function viewSize(zoom) {
 }
 // Without WebGL2 the page still shows the painted scene, and the islands still work.
 function fallback() {
-  document.body.classList.add("landed", "flat");
+  document.body.classList.add("landed", "flat"); SITE.arrived();
   canvas.parentNode.style.backgroundImage = `url(${assets}front.webp),url(${assets}back.webp)`;
   canvas.style.opacity = 0;
   const size = () => { const s = SITE.size[0] / SITE.size[1]; return s > ASPECT ? [1, ASPECT / s] : [s / ASPECT, 1]; };
@@ -236,7 +236,7 @@ async function start() {
     if (!landed && clock >= LAND) {
       landed = true;
       ring(PLAZA, 1.2);
-      document.body.classList.add("landed");
+      document.body.classList.add("landed"); SITE.arrived();
       for (let i = 0; i < 10; i++) {
         const a = i / 10 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
         const p = [PLAZA[0] + c * .03 / ASPECT, PLAZA[1] + s * .02];
@@ -260,7 +260,7 @@ async function start() {
     isles.forEach((_, i) => {
       const [x, y] = places[i].heart;
       const d = Math.hypot((head[0] - x) * ASPECT, head[1] - y), swept = landed && clock < LAND + 5.5 && (clock - LAND) * .3 > Math.hypot((PLAZA[0] - x) * ASPECT, PLAZA[1] - y);
-      const near = swept || SITE.chosen === i || (landed && SITE.beckon === i) || (landed && d < .24);
+      const near = swept || SITE.chosen === i || (landed && places[SITE.chosen]?.id === "about") || (landed && SITE.beckon === i) || (landed && d < .24);
       isles[i] += near ? (1 - isles[i]) * (1 - Math.exp(-dt * .9)) : -isles[i] * (1 - Math.exp(-dt * .11));
     });
     const together = Math.min(1, isles.reduce((a, b) => a * Math.min(1, b * 1.7), 1));
@@ -305,7 +305,7 @@ async function start() {
     // The chosen place stays sharp; the islands around it soften and dim
     const spot = places[SITE.chosen];
     if (spot) for (const i of [0, 1]) focus[i] += (spot.heart[i] - focus[i]) * (focus[2] < .02 ? 1 : 1 - Math.exp(-dt * 2.4));
-    if (spot) focus[3] += ((spot.id === "about" ? .6 : 1) - focus[3]) * (1 - Math.exp(-dt * 2.4));
+    if (spot) focus[3] += ((spot.id === "about" ? 2.6 : 1) - focus[3]) * (1 - Math.exp(-dt * 2.4));
     focus[2] += ((spot ? 1 : 0) - focus[2]) * (1 - Math.exp(-dt * 2));
     for (const star of SITE.stars) {
       const shine = SITE.chosen === RESEARCH ? isles[0] * (star === (SITE.pointed || SITE.lit.stars) ? 1.1 : .3) : 0;
@@ -316,7 +316,7 @@ async function start() {
     // place it closes in, centred in the space beside the text, easing back on long trips.
     const k = 1 - Math.exp(-dt * (clock < LAND + 1 ? 1.25 : 2.1)), place = places[SITE.chosen], { free } = SITE;
     let zoom = 1;
-    if (place) {
+    if (place && place.id !== "about") { // the plaza keeps the other islands in view
       const [w, h] = viewSize(1), far = Math.hypot(cam.c[0] - framed[0], cam.c[1] - framed[1]);
       zoom = Math.max(1, Math.min(1.85, (free.x1 - free.x0) * w / .40, (free.y1 - free.y0) * h / .5));
       zoom = 1 + (zoom - 1) * (1 - Math.min(.6, far * 1.2));

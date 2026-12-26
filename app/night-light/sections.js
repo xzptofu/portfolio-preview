@@ -1,7 +1,7 @@
-// The homepage is one long scroll, and each of its sections belongs to an island. This
-// file reads how far the visitor has scrolled and owns navigation, labels and addresses.
-// scene.js reads the result to steer the light and the camera, and fills in `changed`
-// and `toWorld`.
+// The homepage is a sheet of paper over the scene, and each of its sections belongs to an
+// island. This file brings the paper in, reads how far the visitor has scrolled and owns
+// navigation, labels and addresses. scene.js reads the result to steer the light and the
+// camera, fills in `changed` and `toWorld`, and calls `arrived` once the opening is over.
 
 // Addresses the earlier homepage used.
 const MOVED = {
@@ -23,14 +23,13 @@ export function createSections() {
   ];
   const root = document.documentElement, { body } = document, all = (q, from = document) => [...from.querySelectorAll(q)];
   const narrow = matchMedia("(max-width: 900px), (max-aspect-ratio: 1/1)"), calm = matchMedia("(prefers-reduced-motion: reduce)");
-  const main = document.querySelector("main"), reading = document.querySelector(".reading"), world = document.getElementById("world");
-  root.classList.add("js");
+  const main = document.querySelector("main"), reading = document.querySelector(".reading"), world = document.getElementById("world"), view = document.querySelector(".view");
   const site = {
     places, chosen: -1, beckon: -1,
     size: [innerWidth, innerHeight], // of the scene, which ignores a phone's folding address bar
-    free: { x0: 0, x1: 1, y0: 0, y1: 1 }, // the part of the window the text leaves open
-    shown: [1, 1], // how much of the scene's width and height the text leaves visible; see .shade
-    stars: [], lanterns: [], lit: {}, pointed: null, changed() {}, signal() {}, toWorld: null,
+    free: { x0: 0, x1: 1, y0: 0, y1: 1 }, // the part of the window the paper leaves open
+    shown: [1, 1], // how much of the scene's width and height the paper leaves visible; see .paper
+    stars: [], lanterns: [], lit: {}, pointed: null, changed() {}, signal() {}, arrived() {}, toWorld: null,
   };
   const labels = document.getElementById("labels");
   const label = (tag, text, kind) => { const el = document.createElement(tag); el.textContent = text; el.className = kind; labels.append(el); return el; };
@@ -66,45 +65,64 @@ export function createSections() {
   beacons("stars", "star", (i) => [[.13, -.165], [.205, -.125], [.308, -.15], [.265, -.20]][i % 4]);
   beacons("lanterns", "lantern", (i, n) => { const t = n > 1 ? i / (n - 1) * 2 - 1 : 0; return [.25 + Math.min(.135, .035 * n) * t, .42 + .012 * n * t * t / 2]; });
 
-  // Where the scene shows beside the text: a column on the left, or a window above it on
+  // Where the scene shows beside the paper: a column on the left, or a window above it on
   // narrow screens.
   function measure() {
     const [w, h] = site.size = [world.clientWidth || innerWidth, world.clientHeight || innerHeight], place = places[site.chosen];
     if (!place) site.free = { x0: 0, x1: 1, y0: 0, y1: 1 };
     else if (narrow.matches) site.free = { x0: 0, x1: 1, y0: 0, y1: place.text.offsetTop / h };
-    else site.free = { x0: 0, x1: reading.offsetLeft / w + .02, y0: 60 / h, y1: 1 };
+    else site.free = { x0: 0, x1: reading.offsetLeft / w - .06, y0: 60 / h, y1: 1 };
   }
   function choose(i) {
     if (i === site.chosen) return false;
     places[site.chosen]?.link.removeAttribute("aria-current");
     places[i]?.link.setAttribute("aria-current", "true");
     site.chosen = i; site.beckon = -1; site.pointed = null; mark(-1);
-    body.classList.toggle("zoomed", i >= 0);
     measure();
     return true;
   }
 
-  // The section crossing the middle of the window is the one being read.
+  // A first visit opens on the whole scene, then the paper comes in by itself, or at once
+  // when the visitor scrolls. Afterwards it can be put aside to look at all the islands.
+  let aside = false, moving = 0, arrival = 0;
+  function paper(away, byHand = false) {
+    clearTimeout(arrival);
+    if (away === aside) return;
+    aside = away; moving = performance.now() + 1500;
+    body.classList.toggle("wide", away); body.classList.toggle("opening", away && !byHand);
+    reading.inert = away && byHand;
+    view.textContent = away ? "Back to the page" : "See all the islands";
+    setTimeout(read, 1550); read();
+  }
+  view.addEventListener("click", () => paper(!aside, true));
+  const opening = () => body.classList.contains("opening");
+  const wake = (e) => { if (aside && (opening() || performance.now() > moving - 700) && Math.abs(e.deltaY ?? 9) > 3) paper(false); };
+  addEventListener("wheel", wake, { passive: true }); addEventListener("touchmove", wake, { passive: true });
+  addEventListener("keydown", (e) => {
+    const keys = opening() ? ["Tab", "Escape", "ArrowDown", "PageDown", "End", " "] : ["Escape", "ArrowDown", "PageDown"];
+    if (aside && keys.includes(e.key)) paper(false);
+  });
+
+  // The section crossing a line across the window is the one being read. At the very top
+  // that line starts higher, because the page opens with two sections in view.
   let travelling = false, height = 0, steadyUntil = performance.now() + 1500;
   function read() {
-    const h = innerHeight, line = h * (narrow.matches ? .62 : .5), top = (el) => el.getBoundingClientRect().top;
-    const dark = Math.max(0, Math.min(1, (h - top(reading)) / (h * .6)));
-    root.style.setProperty("--read", dark.toFixed(3));
+    const h = innerHeight, top = (el) => el.getBoundingClientRect().top;
+    const line = narrow.matches ? h * .62 : Math.min(h * .36, 120 + scrollY * 1.5);
     const moved = scrollY - height;
     if (Math.abs(moved) > 6) {
-      const on = moved > 0 && performance.now() > steadyUntil && top(reading) < h * .4 && scrollY + h < root.scrollHeight - 80;
+      const on = moved > 0 && performance.now() > steadyUntil && scrollY > 40 && scrollY + h < root.scrollHeight - 80;
       body.classList.toggle("away", on); // reading on; a jump keeps the navigation in place
       height = scrollY;
     }
     if (travelling) return;
-    const at = route.findLast((i) => top(places[i].part) <= line) ?? -1;
-    let changed = choose(at);
+    let changed = choose(aside ? -1 : route.findLast((i) => top(narrow.matches ? places[i].part : places[i].text) <= line) ?? route[0]);
     for (const kind of ["stars", "lanterns"]) {
       const beacon = site[kind].findLast(({ item }) => top(item) <= line) || site[kind][0];
       if (beacon !== site.lit[kind]) { site.lit[kind] = beacon; changed = true; }
     }
-    const over = narrow.matches && places.some(({ text }) => { const box = text.getBoundingClientRect(); return box.top <= -74 && box.bottom >= h + 60; });
-    site.shown = dark < 1 ? [1, 1] : over ? [0, 0] : narrow.matches ? [1, .68] : [reading.offsetLeft / site.size[0] + .15, 1];
+    const over = narrow.matches && places.some(({ text }) => { const box = text.getBoundingClientRect(); return box.top <= 0 && box.bottom >= h; });
+    site.shown = aside || performance.now() < moving ? [1, 1] : over ? [0, 0] : narrow.matches ? [1, .68] : [reading.offsetLeft / site.size[0] + .01, 1];
     if (changed) site.changed();
   }
   addEventListener("scroll", read, { passive: true });
@@ -112,7 +130,7 @@ export function createSections() {
   // A neighbour is scrolled to. For anything further the text fades out and in again
   // while the camera flies straight there, rather than past every island on the way.
   function go(hash) {
-    const el = hash.length > 1 ? document.getElementById(hash.slice(1)) : body;
+    const el = hash.length > 1 ? document.getElementById(hash.slice(1)) : body, hidden = aside;
     if (!el) return;
     const arrive = (behavior) => {
       if (el === body) scrollTo({ top: 0, behavior }); else el.scrollIntoView({ behavior });
@@ -122,6 +140,7 @@ export function createSections() {
     try { history.pushState(null, "", hash.length > 1 ? hash : location.pathname + location.search); } catch { /* the page may not own its address */ }
     const distance = el === body ? scrollY : Math.abs(el.getBoundingClientRect().top);
     steadyUntil = performance.now() + 1200;
+    if (hidden) { paper(false); arrive("instant"); height = scrollY; return read(); }
     if (calm.matches) return arrive("instant");
     if (distance < innerHeight * 1.3) return arrive("smooth");
     travelling = true;
@@ -139,7 +158,7 @@ export function createSections() {
     const name = location.hash.slice(1);
     if (Object.hasOwn(MOVED, name)) document.getElementById(MOVED[name]).scrollIntoView({ behavior: "instant" });
   };
-  addEventListener("hashchange", old);
+  addEventListener("hashchange", old); addEventListener("popstate", () => paper(false));
   const size = () => { for (const { el } of [...site.stars, ...site.lanterns]) el.inset = el.offsetWidth / 2 + 8; };
   const settle = () => { measure(); size(); read(); };
   addEventListener("resize", settle); document.fonts?.ready.then(settle);
@@ -151,7 +170,8 @@ export function createSections() {
     const [x, y] = locate(e);
     return list.find(({ now, at }) => { const [u, v] = now || at; return Math.hypot((x - u) / .032, (y - v) / .05) < 1; }) || null;
   }
-  // The islands themselves can be clicked, and so can a star or a lantern.
+  // The islands themselves can be clicked, and so can a star or a lantern. A click on
+  // anything else in the scene puts the paper aside, or brings it back.
   function under(e) {
     const [x, y] = locate(e);
     let best = -1, least = 1;
@@ -165,7 +185,7 @@ export function createSections() {
   addEventListener("click", (e) => {
     if (!isScene(e.target) || !site.toWorld || !body.classList.contains("landed")) return;
     const beacon = beaconUnder(e), i = under(e);
-    if (beacon) go(`#${beacon.item.id}`); else if (i >= 0 && i !== site.chosen) go(`#${places[i].id}`);
+    if (beacon) go(`#${beacon.item.id}`); else if (i >= 0 && i !== site.chosen) go(`#${places[i].id}`); else paper(!aside, true);
   });
   addEventListener("pointermove", (e) => {
     if (e.pointerType === "touch" || !site.toWorld) return;
@@ -180,6 +200,14 @@ export function createSections() {
     el.style.transform = `translate(${inset ? Math.max(inset, Math.min(w - inset, left)) : left}px,${((y - centre[1]) / view[1] + .5) * h}px) translate(-50%,-50%)`;
   };
   site.isScene = isScene;
-  old(); settle();
+  old();
+  const back = performance.getEntriesByType("navigation")[0]?.type === "back_forward";
+  if (!location.hash && scrollY < 10 && !back && !calm.matches) {
+    paper(true);
+    arrival = setTimeout(() => paper(false), Math.max(800, 3400 - performance.now())); // never keep anyone waiting for the scene
+    site.arrived = () => { if (opening()) { clearTimeout(arrival); arrival = setTimeout(() => paper(false), 600); } };
+  }
+  root.classList.add("js");
+  settle();
   return site;
 }

@@ -43,7 +43,7 @@ const extras: Record<string, { byline?: ReactNode; figure?: ReactNode; more?: Re
   },
 };
 
-// One stop of the scroll: its text, beside the island the camera has flown to.
+// A section of the page, beside the island the camera has flown to.
 function Part({ id, children }: { id: SectionId; children: ReactNode }) {
   const { title, note } = sections.find((section) => section.id === id)!;
   return (
@@ -90,7 +90,13 @@ export default function Home() {
       <noscript dangerouslySetInnerHTML={{ __html: painted }} />
       <div className="sky" aria-hidden="true"><canvas id="world" /></div>
       <div id="labels" aria-hidden="true" />
-      <div className="shade" aria-hidden="true" />
+      <div className="paper" aria-hidden="true" />
+      <div className="cover" aria-hidden="true">
+        <div className="name">
+          <div>{profile.name}</div>
+          <p>Graduate student at UC Berkeley.<br />My research focuses on learning in dynamic environments.</p>
+        </div>
+      </div>
       <header>
         <a className="brand" href="#">{profile.name}</a>
         <nav aria-label="Main">
@@ -98,35 +104,27 @@ export default function Home() {
           <a href={profile.cv}>Résumé</a>
         </nav>
       </header>
+      <button className="view" type="button">See all the islands</button>
       <main>
-        <div className="cover">
-          <div className="name">
-            <h1>{profile.name}</h1>
-            <p>Graduate student at UC Berkeley.<br />My research focuses on learning in dynamic environments.</p>
-            <p className="proof">NeurIPS 2024 · BAIR · EvoQuant</p>
-          </div>
-          <a className="cue" href="#about">Scroll to explore</a>
-        </div>
-
         <div className="reading">
-          <Part id="about">
-            <img className="portrait" src={profile.portrait} width="338" height="336" alt={profile.name} />
-            <p>I am a graduate student in <a href={academicLinks.department}>Electrical Engineering and Computer Sciences</a> at <a href={academicLinks.berkeley}>UC Berkeley</a>.</p>
-            <p>Previously, I received my B.S. from the <a href={academicLinks.nanjingCS}>School of Computer Science</a>, <a href={academicLinks.nanjing}>Nanjing University</a>, where I was very fortunate to be advised by <a href={academicLinks.advisor}>Prof. Lijun Zhang</a> in the <a href={academicLinks.lab}>LAMDA</a> Group, led by <a href={academicLinks.labLead}>Prof. Zhi-Hua Zhou</a>.</p>
-            {education.map((school) => (
-              <Dated key={school.name} title={school.name} period={school.period}>
-                <p className="byline">{school.degree}<br />{school.note}</p>
-              </Dated>
-            ))}
-          </Part>
+          <section className="part" id="about" data-note={sections[0].note} aria-labelledby="about-title">
+            <div className="text">
+              <img className="portrait" src={profile.portrait} width="338" height="336" alt={profile.name} />
+              <h1 id="about-title">{profile.name} <span lang="zh">{profile.chineseName}</span></h1>
+              <p>I am a graduate student in <a href={academicLinks.department}>Electrical Engineering and Computer Sciences</a> at <a href={academicLinks.berkeley}>UC Berkeley</a>.</p>
+              <p>Previously, I received my B.S. from the <a href={academicLinks.nanjingCS}>School of Computer Science</a>, <a href={academicLinks.nanjing}>Nanjing University</a>, where I was very fortunate to be advised by <a href={academicLinks.advisor}>Prof. Lijun Zhang</a> in the <a href={academicLinks.lab}>LAMDA</a> Group, led by <a href={academicLinks.labLead}>Prof. Zhi-Hua Zhou</a>.</p>
+              <p>My research focuses on learning in dynamic environments.</p>
+              <div className="links">
+                <a href={`mailto:${profile.email}`}>{profile.email}</a>
+                <a href={profile.cv}>Résumé</a>
+                <a href={profile.scholar}>Google Scholar</a>
+                <a href={profile.github}>GitHub</a>
+              </div>
+            </div>
+          </section>
 
           <Part id="research">
-            <p>My research focuses on learning in dynamic environments. You can also find my publications on <a href={profile.scholar}>Google Scholar</a>.</p>
             <ItemList section="research" />
-          </Part>
-
-          <Part id="projects">
-            <ItemList section="projects" />
           </Part>
 
           <Part id="experience">
@@ -136,6 +134,16 @@ export default function Home() {
                 <p>{job.summary}</p>
               </Dated>
             ))}
+            <h2 id="education">Education</h2>
+            {education.map((school) => (
+              <Dated key={school.name} title={school.name} period={school.period}>
+                <p className="byline">{school.degree}<br />{school.note}</p>
+              </Dated>
+            ))}
+          </Part>
+
+          <Part id="projects">
+            <ItemList section="projects" />
           </Part>
 
           <Part id="contact">
