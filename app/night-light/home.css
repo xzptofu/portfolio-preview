@@ -100,6 +100,7 @@ button { min-height: 44px; padding: 0 16px; border: 1px solid #a9a394; border-ra
 button:hover { border-color: var(--ink); }
 button + span { margin-left: 14px; color: var(--quiet); font-size: calc(16 * var(--u)); }
 
+.whole { white-space: nowrap; }
 figure { max-width: calc(440 * var(--u)); margin: 14px 0 6px; }
 figure img { display: block; width: 100%; height: auto; border-radius: 4px; }
 figcaption { text-wrap: pretty; margin-top: 10px; color: var(--quiet); font-size: calc(16 * var(--u)); line-height: 1.45; }

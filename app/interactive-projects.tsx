@@ -39,7 +39,7 @@ export const items: Item[] = [
     title: "PyNOL",
     mark: "PyNOL",
     meta: "Open-source research software · Python",
-    summary: "I extended PyNOL, a Python toolkit for non-stationary online learning, with FTPL and Adapt-ML-Prod algorithms and online-to-batch evaluation, and packaged it for PyPI.",
+    summary: <>I extended PyNOL, a Python toolkit for non-stationary online learning, with FTPL and <span className="whole">Adapt-ML-Prod</span> algorithms and online-to-batch evaluation, and packaged it for PyPI.</>,
     links: [
       { label: "Contributions", href: "https://github.com/xzptofu/PyNOL/tree/xzp" },
       { label: "PyPI package", href: "https://pypi.org/project/pynol-xzp/" },

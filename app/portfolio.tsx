@@ -37,7 +37,7 @@ export const academicLinks = {
 export const experiences: { organization: string; role: string; period: string; summary: ReactNode }[] = [
   {
     organization: "Berkeley Artificial Intelligence Research (BAIR)", role: "Graduate Student Researcher", period: "Aug 2026 — Present",
-    summary: <>Reinforcement learning for <a href="#safe-manipulation">safe robotic manipulation</a>.</>,
+    summary: "Reinforcement Learning, Robotics, LLM Agents",
   },
   {
     organization: "EvoQuant Technology", role: "Quantitative Researcher", period: "May 2025 — Aug 2026",
