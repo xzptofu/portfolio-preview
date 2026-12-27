@@ -18,7 +18,7 @@ export const sections = [
   { id: "about", title: "About", note: "UC Berkeley · Nanjing University" },
   { id: "research", title: "Research", note: "NeurIPS 2024 · BAIR" },
   { id: "experience", title: "Experience", note: "BAIR · EvoQuant · X-Square" },
-  { id: "projects", title: "Projects", note: "LLM return prediction · Cal Hacks" },
+  { id: "projects", title: "Projects", note: "Cal Hacks 13.0" },
   { id: "contact", title: "Contact", note: "Email · Scholar · GitHub" },
 ] as const;
 
