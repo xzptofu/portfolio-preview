@@ -3,7 +3,7 @@ import { sitePath } from "./site-path";
 import "./base.css";
 
 const title = "Zhipan Xu — Personal Homepage";
-const description = "Zhipan Xu is a graduate student at UC Berkeley whose research focuses on learning in dynamic environments.";
+const description = "Zhipan Xu is a graduate student at UC Berkeley whose research focuses on learning in dynamic environments, with current work in robotics, LLM agents, and AI for finance.";
 const image = { url: sitePath("/og-night-light.jpg"), width: 1200, height: 630, alt: "Floating islands at night under an aurora, with the name Zhipan Xu" };
 
 export const metadata: Metadata = {

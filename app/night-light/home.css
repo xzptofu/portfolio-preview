@@ -57,7 +57,6 @@ body:not(.landed) #labels { opacity: 0; }
 .wide .cover { opacity: 1; visibility: visible; transition: opacity 1s .4s; }
 .name { position: absolute; top: max(20px, 3.4vh); left: 44%; width: min(420px, 90vw); transform: translateX(-50%); text-align: center; text-shadow: 0 1px 18px #071024, 0 0 3px #071024; }
 .name div { font-size: clamp(46px, 5.4vw, 84px); font-weight: 380; line-height: .95; letter-spacing: -.035em; }
-.name p { margin: 12px auto 0; font-size: 17px; line-height: 1.35; text-wrap: balance; }
 
 .part { position: relative; display: flow-root; padding: 36px clamp(24px, 3.75vw, 72px) 26px; }
 .part:last-child { min-height: calc(100vh - var(--top) - var(--foot)); }
@@ -161,7 +160,6 @@ li a { display: inline-flex; align-items: center; min-height: 46px; font-size: c
   .cover::before { content: ""; position: absolute; inset: 0; background: linear-gradient(#071024cc 94px, #07102400 210px); }
   .name { top: 30px; left: 50%; width: min(420px, 90vw); }
   .name div { font-size: 62px; }
-  .name p { max-width: 28ch; }
   .mark { font-size: 15px; }
 }
 @media (max-width: 520px) {
