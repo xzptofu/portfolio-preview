@@ -331,9 +331,10 @@ async function start(signal) {
 
     // Camera: leans towards the light and follows it on narrow screens. For a chosen
     // place it closes in, centred in the space beside the text, easing back on long trips.
-    const k = 1 - Math.exp(-dt * (clock < LAND + 1 ? 1.25 : 2.1)), place = places[SITE.chosen], { free } = SITE;
+    const place = places[SITE.chosen], { free } = SITE, k = 1 - Math.exp(-dt * (clock < LAND + 1 && !place ? 1.25 : 2.1)); // slower in the opening
     const beside = place && !SITE.narrow(), look = beside && place.plate || place?.look;
     let zoom = 1;
+    if (!place && SITE.narrow()) zoom = Math.max(.66, Math.min(1, viewSize(1)[0] / .62)); // all the islands, under a tall sky
     if (beside || place && place.id !== "about") { // above the text the plaza keeps the other islands in view
       const [w, h] = viewSize(1), far = Math.hypot(cam.c[0] - framed[0], cam.c[1] - framed[1]);
       const [across, down] = beside ? place.id === "about" ? [.56, .88] : [.46, .62] : [.40, .5];
@@ -343,14 +344,15 @@ async function start(signal) {
     cam.z += (zoom - cam.z) * k;
     view = viewSize(cam.z);
     // The picture must fill what shows; under the text the camera may look past its edge.
-    const span = [[-.065, 1.065 + (1 - free.x1) * view[0]], [-.32, 1.01 + (1 - free.y1) * view[1]]], room = view.map((v, i) => [span[i][0] + v / 2, span[i][1] - v / 2]);
-    let want = [.5 + Math.max(-1, Math.min(1, (head[0] - .5) / .34)) * Math.max(0, room[0][1] - .5), 1];
-    if (place) want = [look[0] - ((free.x0 + free.x1) / 2 - .5) * view[0], look[1] - ((free.y0 + free.y1) / 2 - .5) * view[1]];
+    const span = [[-.065, 1.065 + (1 - free.x1) * view[0]], [SITE.narrow() ? -2 : -.32, 1.01 + (1 - free.y1 + (place ? 0 : SITE.foot)) * view[1]]], room = view.map((v, i) => [span[i][0] + v / 2, span[i][1] - v / 2]);
+    let want = [.5 + Math.max(-1, Math.min(1, (head[0] - .5) / .34)) * Math.max(0, Math.min(landed && SITE.narrow() ? .06 : 1, room[0][1] - .5)), 1];
+    if (place) want = [look[0] - ((free.x0 + free.x1) / 2 - .5) * view[0], look[1] - ((free.y0 + free.y1) / 2 + SITE.drop - .5) * view[1]];
     else if (clock < LAND + 1 && SITE.size[0] < SITE.size[1]) want[0] = PLAZA[0];
+    if (!place && SITE.pan !== null) want[0] = SITE.pan;
     framed = want;
     for (const i of [0, 1]) {
       const [lo, hi] = room[i], w = lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, want[i]));
-      cam.c[i] += (w - cam.c[i]) * k;
+      cam.c[i] += (w - cam.c[i]) * (i === 0 && !place && SITE.pan !== null ? 1 - Math.exp(-dt * 14) : k);
       cam.tilt[i] += ((head[i] - .5) * [.014, .012][i] - cam.tilt[i]) * k;
     }
   }
@@ -412,7 +414,7 @@ async function start(signal) {
     post(P.grade, null, hdr, { bloom: levels[0].tex[0], time, size: SITE.size, open: open * open * (3 - 2 * open), card: card ? [card.left, card.top, card.right, card.bottom] : [0, 0, 0, 0] });
     // Names ride on what they belong to: islands and lanterns lean with the light, stars against it
     const near = [cam.c[0] - cam.tilt[0], cam.c[1] - cam.tilt[1]];
-    for (const { el, label } of places) SITE.put(el, ...label, near, view);
+    for (const { el, label } of places) SITE.put(el, ...label, near, view, SITE.narrow() ? el.inset : 0);
     for (const { el, ship } of SITE.lanterns) {
       el.style.opacity = held && ship ? Math.max(0, Math.min(1, ship.age - 1.2)) * Math.max(0, ship.bright * 2.5 - 1.5) : 0;
       if (held && ship) SITE.put(el, ship.x, ship.y + .052, near, view, el.inset);
