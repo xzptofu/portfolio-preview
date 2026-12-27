@@ -93,8 +93,6 @@ summary::after { content: "+"; display: inline-block; margin-left: 6px; color: v
 details[open] { flex: 1 0 100%; padding-bottom: 16px; }
 details[open] summary::after { content: "−"; }
 details p { font-size: calc(17 * var(--u)); }
-details img { display: block; width: 100%; height: auto; margin: 4px 0 10px; }
-.on-white { mix-blend-mode: multiply; }
 pre { margin: 2px 0 12px; padding: 16px 18px; border-radius: 4px; background: #f1ebdc; font: calc(14 * var(--u))/1.6 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 button { min-height: 44px; padding: 0 16px; border: 1px solid #a9a394; border-radius: 4px; background: none; color: inherit; font: inherit; font-size: calc(16 * var(--u)); cursor: pointer; }
 button:hover { border-color: var(--ink); }
@@ -103,6 +101,8 @@ button + span { margin-left: 14px; color: var(--quiet); font-size: calc(16 * var
 .whole { white-space: nowrap; }
 figure { max-width: calc(440 * var(--u)); margin: 14px 0 6px; }
 figure img { display: block; width: 100%; height: auto; border-radius: 4px; }
+.diagram { max-width: calc(600 * var(--u)); margin-top: 20px; background: var(--paper); }
+.diagram img { mix-blend-mode: multiply; } /* its white ground takes the figure's colour, which is the card's */
 figcaption { text-wrap: pretty; margin-top: 10px; color: var(--quiet); font-size: calc(16 * var(--u)); line-height: 1.45; }
 .chart { max-width: none; margin-top: 18px; }
 .legend { display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: calc(16 * var(--u)); }

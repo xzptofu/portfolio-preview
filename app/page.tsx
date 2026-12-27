@@ -26,12 +26,10 @@ const extras: Record<string, { byline?: ReactNode; figure?: ReactNode; more?: Re
     </>,
   },
   pynol: {
-    more: (
-      <details>
-        <summary>Architecture</summary>
-        <img className="on-white" src={sitePath("/research/pynol-architecture.png")} width="1783" height="842" loading="lazy" alt="PyNOL consists of a learner, built from base, meta, schedule and specification modules, and an environment, built from a domain and a loss function." />
-        <p>Original <a href="https://github.com/xzptofu/PyNOL/blob/xzp/docs/_static/figures/PyNOL_structure.png">PyNOL architecture diagram</a>.</p>
-      </details>
+    figure: (
+      <figure className="diagram">
+        <img src={sitePath("/research/pynol-architecture.png")} width="1783" height="842" loading="lazy" alt="PyNOL consists of a learner, built from base, meta, schedule and specification modules, and an environment, built from a domain and a loss function." />
+      </figure>
     ),
   },
   "not-my-fault": {
