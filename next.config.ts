@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
-import { previewBasePath } from "./app/site-path";
+import { basePath } from "./app/site-path";
 
 const nextConfig: NextConfig = {
   output: "export",
-  basePath: previewBasePath,
+  basePath,
   trailingSlash: true,
 };
 

@@ -1,7 +1,6 @@
-# Portfolio preview
+# Zhipan Xu's homepage
 
-This repository contains a GitHub Pages preview of Zhipan Xu's portfolio. It is
-separate from the existing personal homepage.
+The source of <https://xzptofu.github.io/>.
 
 ## Develop and build
 
@@ -13,12 +12,14 @@ npm run build
 npm run typecheck
 ```
 
-The build creates a static site in `out/`. The preview is hosted below
-`/portfolio-preview`, configured in `app/site-path.ts` and `next.config.ts`
-and written out in the stylesheets. Its published files live on the `gh-pages`
-branch. To update the preview, rebuild and publish the contents of `out/`
-(including `.nojekyll`) to that branch. Pushing source changes alone does not
-update the site.
+The build creates a static site in `out/` for the root of the domain. To publish it,
+replace everything on the `new-site-pages` branch of `xzptofu/xzptofu.github.io` with the
+contents of `out/` (including `.nojekyll`), keeping that branch's `files/` and `images/`,
+which hold the paper, its poster and an earlier portrait at addresses others may have
+linked. Pushing source changes alone does not update the site.
+
+`NEXT_PUBLIC_BASE_PATH=/folder` builds a copy for another address, hidden from search
+engines. The `gh-pages` branch here is an earlier preview.
 
 ## Where things are
 
@@ -27,7 +28,8 @@ update the site.
 - `app/page.tsx` is the whole site: a white card with one section after another,
   each beside its island. `app/night-light/` holds the animated scene; see
   `tools/night-light/README.md`.
-- `app/publications/`, `app/projects/` and `app/work/` forward old addresses. The
+- `app/publications/`, `app/publication/`, `app/projects/`, `app/work/` and `app/cv/` forward
+  old addresses. The
   table at the top of `app/night-light/sections.js` does the same for old `#` links.
 - `tools/portable-preview.py` makes a copy of the build that works from any
   address, for showing changes before they are published.

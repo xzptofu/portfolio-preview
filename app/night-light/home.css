@@ -8,7 +8,7 @@
   --u: clamp(1px, .0735vw, 1.2px); /* text sizes are in these: on a wide window the text grows with the card */
   scroll-padding: var(--top) 0 60px; }
 body { font-size: calc(18 * var(--u)); line-height: 1.52; }
-.sky { position: fixed; z-index: 2; inset: 0 0 auto; height: 100lvh; background: url(/portfolio-preview/night-light/back.webp) center/cover; pointer-events: none;
+.sky { position: fixed; z-index: 2; inset: 0 0 auto; height: 100lvh; background: var(--sky) center/cover; pointer-events: none;
   --l: calc(100% - var(--side) - var(--across)); --r: calc(100% - var(--side)); --b: calc(100% - var(--foot));
   clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, calc(var(--l) + 10px) var(--top), calc(var(--r) - 10px) var(--top), calc(var(--r) - 3px) calc(var(--top) + 3px), var(--r) calc(var(--top) + 10px), var(--r) calc(var(--b) - 10px), calc(var(--r) - 3px) calc(var(--b) - 3px), calc(var(--r) - 10px) var(--b), calc(var(--l) + 10px) var(--b), calc(var(--l) + 3px) calc(var(--b) - 3px), var(--l) calc(var(--b) - 10px), var(--l) calc(var(--top) + 10px), calc(var(--l) + 3px) calc(var(--top) + 3px), calc(var(--l) + 10px) var(--top), 0 0); }
 .wide .sky, .live .sky { clip-path: none; }
