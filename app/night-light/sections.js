@@ -28,7 +28,7 @@ export function createSections() {
   const site = {
     places, chosen: -1, beckon: -1, aside: false, // whether the card is out of the way
     narrow: () => narrow.matches,
-    size: [innerWidth, innerHeight], // of the scene, which ignores a phone's folding address bar
+    size: [innerWidth || 1440, innerHeight || 900], // of the scene, which ignores a phone's folding address bar; never zero
     card: null, // where the card lies; on narrow screens the text comes in sheets instead
     free: { x0: 0, x1: 1, y0: 0, y1: 1 }, // the part of the window the text leaves open
     shown: 1, // how much of the scene's height the sheets leave visible
@@ -68,7 +68,8 @@ export function createSections() {
 
   // Where the scene shows beside the text: left of the card, or above it on narrow screens.
   function measure() {
-    const [w, h] = site.size = [world.clientWidth || innerWidth, world.clientHeight || innerHeight], place = places[site.chosen];
+    if (!world.clientWidth || !world.clientHeight) return; // the window is folded away: keep what was known
+    const [w, h] = site.size = [world.clientWidth, world.clientHeight], place = places[site.chosen];
     site.card = narrow.matches ? null : card.getBoundingClientRect();
     if (!place) site.free = { x0: 0, x1: 1, y0: 0, y1: 1 };
     else if (narrow.matches) site.free = { x0: 0, x1: 1, y0: 0, y1: place.text.offsetTop / h };

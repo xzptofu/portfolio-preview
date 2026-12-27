@@ -21,17 +21,30 @@ function fallback() {
   document.body.classList.add("landed", "flat"); SITE.arrived();
   canvas.parentNode.style.backgroundImage = `url(${assets}front.webp),url(${assets}back.webp)`;
   canvas.style.opacity = 0;
+  for (const { el } of [...SITE.stars, ...SITE.lanterns]) el.style.opacity = 0;
   const size = () => { const s = SITE.size[0] / SITE.size[1]; return s > ASPECT ? [1, ASPECT / s] : [s / ASPECT, 1]; };
-  const lay = () => places.forEach((place) => SITE.put(place.el, ...place.label, [.5, .5], size()));
+  const lay = () => { if (document.body.classList.contains("flat")) places.forEach((place) => SITE.put(place.el, ...place.label, [.5, .5], size())); };
   SITE.toWorld = ([x, y]) => { const v = size(); return [.5 + (x - .5) * v[0], .5 + (y - .5) * v[1]]; };
   lay(); addEventListener("resize", lay);
 }
 
 const gl = canvas.getContext("webgl2", { antialias: false, powerPreference: "high-performance" });
-const floats = gl && gl.getExtension("EXT_color_buffer_float");
-if (!floats) fallback(); else start().catch((err) => { console.error(err); fallback(); });
+let life = null, losses = 0;
+function run() {
+  const mine = life = new AbortController();
+  if (!gl?.getExtension("EXT_color_buffer_float")) return fallback();
+  start(mine.signal).catch((err) => { if (mine.signal.aborted) return; console.error(err); fallback(); });
+}
+run();
+// A graphics card can drop everything it holds, after sleep for one. The painted scene
+// stands in until it is back, then all is built again.
+canvas.addEventListener("webglcontextlost", (e) => {
+  e.preventDefault(); losses++; life.abort();
+  document.body.classList.remove("live"); fallback();
+});
+canvas.addEventListener("webglcontextrestored", () => { if (losses < 4) run(); });
 
-async function start() {
+async function start(signal) {
   const load = async (url, premultiplyAlpha) => {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`${url}: ${res.status}`);
@@ -151,9 +164,10 @@ async function start() {
   const isles = [0, 0, 0, 0], focus = [.5, .5, 0, 1], ships = [], rings = Array.from({ length: 4 }, () => ({ at: [0, 0], born: -99, strength: 0 }));
   let ringNext = 0;
   const ring = (at, strength) => { rings[ringNext++ % 4] = { at: [...at], born: clock, strength }; };
-  let time = 0, clock = 0, power = 0, aurora = 0, release = 0, landed = false, held = false, framed = [.5, .5], pointer = null, pointerAt = -99, view = viewSize(1);
+  let time = 0, clock = 0, power = 0, aurora = 0, together = 0, release = 0, landed = false, held = false, framed = [.5, .5], pointer = null, pointerAt = -99, view = viewSize(1);
   const density = () => Math.min(2, Math.max(small ? 1 : 1.5, devicePixelRatio || 1));
   let there = SITE.aside ? 0 : 1; // the white card: 0 out of the way, 1 in place
+  let blank = true; // the canvas was cleared and has to be drawn
   let quality = 1; // share of the window's own sharpness the picture is drawn at
   const LAND = 2.3;
 
@@ -180,10 +194,10 @@ async function start() {
   function resize() {
     const [w, h] = SITE.size.map((length) => Math.max(1, Math.round(length * density())));
     if (hdr && canvas.width === w && canvas.height === h) return; // a phone's address bar came or went
-    canvas.width = w; canvas.height = h;
+    canvas.width = w; canvas.height = h; blank = true;
     buffers();
   }
-  addEventListener("resize", resize); resize();
+  addEventListener("resize", resize, { signal }); resize();
   const toWorld = ([x, y]) => [cam.c[0] + (x - .5) * view[0], cam.c[1] + (y - .5) * view[1]];
   const follow = (e) => {
     if (!SITE.onScene(e) && !e.target.closest?.("#labels")) { pointerAt = -99; return; }
@@ -191,23 +205,23 @@ async function start() {
   };
   SITE.toWorld = toWorld;
   SITE.signal = () => ring([.746, .112], .5);
-  addEventListener("pointermove", follow);
+  addEventListener("pointermove", follow, { signal });
   addEventListener("pointerdown", (e) => {
     follow(e);
     if (landed && SITE.onScene(e)) ring(toWorld(pointer), .8);
-  });
-  document.addEventListener("pointerleave", () => { pointerAt = -99; });
+  }, { signal });
+  document.addEventListener("pointerleave", () => { pointerAt = -99; }, { signal });
 
   function wander(t) { // idle path, looping past all four islands and the plaza
     return [.51 + .30 * Math.sin(t * .42) + .03 * Math.sin(t * 1.7), .47 + .23 * Math.sin(t * .84 + .35) + .025 * Math.cos(t * 2.1)];
   }
   function moveLight(dt) {
     let rate = 7, goal;
+    power = Math.min(1, clock / .8);
     if (clock < LAND) {
       const t = Math.min(1, Math.max(0, (clock - .5) / (LAND - .5))), e = t * t * (3 - 2 * t);
       head[0] = MOON[0] + (PLAZA[0] - MOON[0]) * e;
       head[1] = MOON[1] + (PLAZA[1] - MOON[1]) * e - .10 * Math.sin(Math.PI * e) + .05 * Math.sin(e * 9) * (1 - e);
-      power = Math.min(1, clock / .8);
       return;
     }
     const { chosen, beckon } = SITE;
@@ -253,19 +267,21 @@ async function start() {
     pass(P.advect, dye, { vel: vel.a.tex, src: dye.a.tex, dt, fade: Math.exp(-dt * .8) });
     mip(dye);
     const wave = landed ? (clock - LAND) * .3 / 1.4 : 0;
-    pass(P.wake, awake, { src: awake.a.tex, dye: dye.a.tex, head: toSim(head), waveAt: toSim(PLAZA), dt, wave, power, floorLevel: landed && clock > LAND + 3 ? .17 : 0 });
+    pass(P.wake, awake, { src: awake.a.tex, dye: dye.a.tex, head: toSim(head), waveAt: toSim(PLAZA), dt, wave, power, floorLevel: landed && clock > LAND + 3 ? .17 + .75 * together : 0,
+      homes: isles.flatMap((level, i) => [...toSim(places[i].heart), landed ? level * .92 : 0, 0]) });
     mip(awake);
     pass(P.sparks, sparks, { src: sparks.a.tex, vel: vel.a.tex, dye: dye.a.tex, head: toSim(head), dt, time, power });
 
-    // Each place gathers light while it is near; all four together raise the aurora
+    // Each place gathers light while it is near. The one being read stays awake, and all
+    // of them do in the whole view and beside the about text; together they raise the aurora.
     isles.forEach((_, i) => {
       const [x, y] = places[i].heart;
       const d = Math.hypot((head[0] - x) * ASPECT, head[1] - y), swept = landed && clock < LAND + 5.5 && (clock - LAND) * .3 > Math.hypot((PLAZA[0] - x) * ASPECT, PLAZA[1] - y);
-      const near = swept || SITE.chosen === i || (landed && places[SITE.chosen]?.id === "about") || (landed && SITE.beckon === i) || (landed && d < .24);
+      const near = swept || SITE.chosen === i || (landed && places[SITE.chosen]?.id === "about") || (clock > LAND + 2 && SITE.chosen < 0) || (landed && SITE.beckon === i) || (landed && d < .24);
       isles[i] += near ? (1 - isles[i]) * (1 - Math.exp(-dt * .9)) : -isles[i] * (1 - Math.exp(-dt * .11));
     });
-    const together = Math.min(1, isles.reduce((a, b) => a * Math.min(1, b * 1.7), 1));
-    aurora += (.16 + .95 * together - aurora) * (1 - Math.exp(-dt * .55));
+    together = Math.min(1, isles.reduce((a, b) => a * Math.min(1, b * 1.7), 1));
+    aurora += ((landed ? .75 + .36 * together : .16) - aurora) * (1 - Math.exp(-dt * .55));
 
     // Paper lanterns drift away. While the projects are open, each one has its own,
     // held over the workshop with its name; closing lets them go.
@@ -351,6 +367,7 @@ async function start() {
   // It waits a moment for the camera to set off.
   function bring(dt) { there = SITE.aside || !SITE.card ? Math.max(-.3, there - dt / .5) : Math.min(1, there + dt / .9); }
   function draw() {
+    blank = false;
     const camera = { centre: cam.c, view, time };
     const scene = { ...camera, back, front, maps, noise, cloudy: cloudy.a.tex, dye: dye.a.tex, awake: awake.a.tex, tilt: cam.tilt, head, power, aurora, isles, focus,
       marks: [0, 1, 2, 3].flatMap((i) => { const star = SITE.stars[i]; return star ? [...star.at, star.glow, 0] : [0, 0, 0, 0]; }),
@@ -417,6 +434,7 @@ async function start() {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE);
     for (let y = 0; y < h; y += strip) {
+      if (signal.aborted) return;
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fresh);
       gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, w, Math.min(strip, h - y), gl.RGBA, gl.UNSIGNED_BYTE, img);
@@ -426,12 +444,13 @@ async function start() {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fresh);
     gl.generateMipmap(gl.TEXTURE_2D);
     await pause();
+    if (signal.aborted) return;
     gl.deleteTexture(set(fresh));
     img.close();
     settleUntil = Math.max(settleUntil, performance.now() + 300);
     if (still) draw();
   };
-  const roomy = gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 8192 && !small;
+  const roomy = gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 8192 && !small && !losses;
   Promise.all([
     swap(roomy ? "front-3x.webp" : "front-2x.webp", (t) => { const old = front; front = t; return old; }),
     swap("back-2x.webp", (t) => { const old = back; back = t; return old; }),
@@ -468,7 +487,7 @@ async function start() {
     if (meter) { meter.remove(); meter = null; return; }
     meter = document.createElement("div"); meter.className = "meter"; meter.textContent = "…";
     document.body.append(meter); counted = 0; since = performance.now();
-  });
+  }, { signal });
   function count(now) {
     counted++;
     if (now - since < 500) return;
@@ -479,12 +498,13 @@ async function start() {
   // has arrived, and none at all when the text covers it.
   let resting = false, awakeUntil = 0, seen = -1;
   function frame(now) {
+    if (signal.aborted) return;
     if (!window.nightLight.paused) requestAnimationFrame(frame);
     if (SITE.chosen !== seen) { seen = SITE.chosen; awakeUntil = now + 5000; }
     const rest = seen >= 0 && now > awakeUntil && clock - pointerAt > 3;
     if (rest !== resting) { resting = rest; gaps = []; settleUntil = now + 300; }
     if (!SITE.shown) { settleUntil = now + 300; return; }
-    if (resting && now - before < 30) return;
+    if (resting && now - before < 30 && !blank) return;
     const gap = (now - before) / 1000; before = now;
     if (gap < .25) pace += (Math.min(gap, 1 / 20) - pace) * .2; // even steps look smoother than exact ones
     simulate(Math.max(1 / 240, pace)); bring(gap);
@@ -503,7 +523,7 @@ async function start() {
       if (!skipDraw) draw();
     },
   };
-  if (SITE.chosen >= 0) { // arriving at a section: skip the opening flight
+  if (SITE.chosen >= 0 || document.body.classList.contains("landed")) { // arriving at a section, or back after a reset: skip the opening flight
     clock = LAND - .01; head[0] = PLAZA[0]; head[1] = PLAZA[1]; cam.c = [.5, .45]; cam.z = 1;
   }
   if (still) { // one calm, fully lit frame
@@ -511,10 +531,10 @@ async function start() {
     clock = LAND - .01; head[0] = PLAZA[0]; head[1] = PLAZA[1];
     const settle = () => { for (let i = 0; i < 90; i++) { simulate(1 / 30); bring(1 / 30); } draw(); };
     settle();
-    addEventListener("resize", draw);
+    addEventListener("resize", () => { simulate(1 / 30); draw(); }, { signal });
     SITE.changed = settle;
   } else requestAnimationFrame((now) => { before = now; frame(now); });
+  document.body.classList.remove("flat"); canvas.style.opacity = canvas.parentNode.style.backgroundImage = "";
   document.body.classList.add("live"); // the canvas now leaves the window for the card itself
-  canvas.addEventListener("webglcontextlost", () => document.body.classList.remove("live"));
 }
 }
