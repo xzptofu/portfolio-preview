@@ -108,7 +108,7 @@ export default function Home() {
               <img className="portrait" src={profile.portrait} width="338" height="336" alt={profile.name} />
               <h1 id="about-title">{profile.name} <span lang="zh">{profile.chineseName}</span></h1>
               <p>I am a graduate student in <a href={academicLinks.department}>Electrical Engineering and Computer Sciences</a> at <a href={academicLinks.berkeley}>UC Berkeley</a>.</p>
-              <p>Previously, I received my B.S. from the <a href={academicLinks.nanjingCS}>School of Computer Science</a>, <a href={academicLinks.nanjing}>Nanjing University</a>, where I was very fortunate to be advised by <a href={academicLinks.advisor}>Prof. Lijun Zhang</a> in the <a href={academicLinks.lab}>LAMDA</a> Group, led by <a href={academicLinks.labLead}>Prof. Zhi-Hua Zhou</a>.</p>
+              <p>Previously, I received my B.S. from the <a href={academicLinks.nanjingCS}>School of Computer Science</a>, <a href={academicLinks.nanjing}>Nanjing University</a>, where I was very fortunate to be advised by <a className="whole" href={academicLinks.advisor}>Prof. Lijun Zhang</a> in the <a href={academicLinks.lab}>LAMDA</a> Group, led by <a className="whole" href={academicLinks.labLead}>Prof. Zhi-Hua Zhou</a>.</p>
               <p>My research focuses on online learning, robotics, <span className="whole">LLM agents</span>, and AI for finance.</p>
               <div className="links">
                 <a href={`mailto:${profile.email}`}>{profile.email}</a>

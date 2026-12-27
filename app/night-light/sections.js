@@ -32,6 +32,9 @@ export function createSections() {
     card: null, // where the card lies; on narrow screens the text comes in sheets instead
     free: { x0: 0, x1: 1, y0: 0, y1: 1 }, // the part of the window the text leaves open
     shown: 1, // how much of the scene's height the sheets leave visible
+    foot: 0, // the share of the scene's height behind a phone's navigation
+    drop: 0, // how far down the window the open part still is, as it scrolls in between two sheets
+    pan: null, // where a finger has pulled the whole view to
     stars: [], lanterns: [], lit: {}, pointed: null, changed() {}, signal() {}, arrived() {}, toWorld: null,
   };
   const labels = document.getElementById("labels");
@@ -71,6 +74,7 @@ export function createSections() {
     if (!world.clientWidth || !world.clientHeight) return; // the window is folded away: keep what was known
     const [w, h] = site.size = [world.clientWidth, world.clientHeight], place = places[site.chosen];
     site.card = narrow.matches ? null : card.getBoundingClientRect();
+    site.foot = narrow.matches ? (h - innerHeight + document.querySelector("header").offsetHeight) / h : 0;
     if (!place) site.free = { x0: 0, x1: 1, y0: 0, y1: 1 };
     else if (narrow.matches) site.free = { x0: 0, x1: 1, y0: 0, y1: place.text.offsetTop / h };
     else site.free = { x0: 0, x1: site.card.left / w, y0: 50 / h, y1: 1 };
@@ -90,7 +94,7 @@ export function createSections() {
   function show(away, byHand = false) {
     clearTimeout(arrival);
     if (away === site.aside) return;
-    site.aside = away; moving = performance.now() + 1600;
+    site.aside = away; site.pan = null; moving = performance.now() + 1600;
     body.classList.toggle("wide", away); body.classList.toggle("opening", away && !byHand);
     reading.inert = away && byHand;
     view.textContent = away ? "Back to the page" : "See all the islands";
@@ -98,8 +102,21 @@ export function createSections() {
   }
   view.addEventListener("click", () => show(!site.aside, true));
   const opening = () => body.classList.contains("opening");
-  const wake = (e) => { if (site.aside && (opening() || performance.now() > moving - 700) && Math.abs(e.deltaY ?? 9) > 3) show(false); };
-  addEventListener("wheel", wake, { passive: true }); addEventListener("touchmove", wake, { passive: true });
+  const wake = (far) => { if (site.aside && (opening() || performance.now() > moving - 700) && Math.abs(far) > 3) show(false); };
+  addEventListener("wheel", (e) => wake(e.deltaY), { passive: true });
+  // On a phone the whole view is wider than the screen: a finger pulls it sideways, and a
+  // swipe up or down brings the text back.
+  let finger = null;
+  addEventListener("touchstart", ({ touches: [t] }) => { finger = { x: t.clientX, y: t.clientY, from: site.toWorld?.([.5, .5])[0] }; }, { passive: true });
+  addEventListener("touchmove", ({ touches: [t] }) => {
+    if (!site.aside || !finger) return;
+    const across = t.clientX - finger.x, down = t.clientY - finger.y;
+    if (opening()) return wake(9);
+    // Each touch keeps the direction in which it set out.
+    finger.way ??= Math.abs(across) > 10 && Math.abs(across) > Math.abs(down) ? "across" : Math.abs(down) > 24 ? "down" : undefined;
+    if (finger.way === "down") return wake(9);
+    if (finger.way && site.toWorld) site.pan = finger.from - across / site.size[0] * (site.toWorld([1, 0])[0] - site.toWorld([0, 0])[0]);
+  }, { passive: true });
   addEventListener("keydown", (e) => {
     const keys = opening() ? ["Tab", "Escape", "ArrowDown", "PageDown", "End", " "] : ["Escape", "ArrowDown", "PageDown"];
     if (site.aside && keys.includes(e.key)) show(false);
@@ -109,8 +126,9 @@ export function createSections() {
   // that line starts higher, because the page opens with two sections in view.
   let travelling = false, height = 0, steadyUntil = performance.now() + 1500;
   function read() {
-    const h = innerHeight, top = (el) => el.getBoundingClientRect().top;
-    const line = narrow.matches ? h * .62 : Math.min(h * .36, 120 + scrollY * 1.5);
+    const h = innerHeight, y = (el) => el.getBoundingClientRect().top;
+    const lift = y(reading) - (reading.offsetTop - scrollY), top = (el) => y(el) - lift; // where things will be once the text has come in
+    const line = narrow.matches ? Math.min(h * .8, h * .4 + scrollY * 1.5) : Math.min(h * .36, 120 + scrollY * 1.5);
     const moved = scrollY - height;
     if (Math.abs(moved) > 6) {
       const on = moved > 0 && performance.now() > steadyUntil && scrollY > 40 && scrollY + h < root.scrollHeight - 80;
@@ -125,8 +143,11 @@ export function createSections() {
       const beacon = site[kind].findLast(({ item }) => top(item) <= itemLine) || site[kind][0];
       if (beacon !== site.lit[kind]) { site.lit[kind] = beacon; changed = true; }
     }
-    const over = narrow.matches && places.some(({ text }) => { const box = text.getBoundingClientRect(); return box.top <= 0 && box.bottom >= h; });
-    site.shown = site.aside || performance.now() < moving || !narrow.matches ? 1 : over ? 0 : .68;
+    // Between two sheets the scene is open. It is drawn a little further than that, ahead of the scroll.
+    const open = places.filter(({ part, text }) => top(part) < h * 1.3 && top(text) > h * -.3).map(({ text }) => top(text) / h + .3);
+    const end = main.getBoundingClientRect().bottom - h < 300 || places[0].text.offsetWidth < root.clientWidth; // under the last sheet, or beside one on a tablet
+    site.shown = site.aside || performance.now() < moving || !narrow.matches || end ? 1 : Math.min(1, Math.max(0, ...open));
+    site.drop = narrow.matches && !calm.matches && site.chosen >= 0 ? Math.max(0, Math.min(1, top(places[site.chosen].part) / h)) : 0;
     if (changed) site.changed();
   }
   addEventListener("scroll", read, { passive: true });
@@ -163,7 +184,7 @@ export function createSections() {
     if (Object.hasOwn(MOVED, name)) document.getElementById(MOVED[name]).scrollIntoView({ behavior: "instant" });
   };
   addEventListener("hashchange", old); addEventListener("popstate", () => show(false));
-  const size = () => { for (const { el } of [...site.stars, ...site.lanterns]) el.inset = el.offsetWidth / 2 + 8; };
+  const size = () => { for (const { el } of [...site.stars, ...site.lanterns, ...places]) el.inset = el.offsetWidth / 2 + (el.className === "mark" ? 8 : -14); }; // a name on an island has a soft edge
   const settle = () => { measure(); size(); read(); };
   addEventListener("resize", settle); document.fonts?.ready.then(settle);
   for (const link of all("#contact li a")) link.addEventListener("pointerenter", () => site.signal());
@@ -202,7 +223,7 @@ export function createSections() {
 
   site.put = (el, x, y, centre, view, inset = 0) => { // inset keeps a name inside the open part
     const [w, h] = site.size, end = site.aside || !site.card ? w : site.card.left, left = ((x - centre[0]) / view[0] + .5) * w;
-    el.style.transform = `translate(${inset ? Math.max(inset, Math.min(end - inset, left)) : left}px,${((y - centre[1]) / view[1] + .5) * h}px) translate(-50%,${inset ? "-.625em" : "-50%"})`; // a second line goes below the first
+    el.style.transform = `translate(${inset ? Math.max(inset, Math.min(end - inset, left)) : left}px,${((y - centre[1]) / view[1] + .5) * h}px) translate(-50%,${el.className === "mark" ? "-.625em" : "-50%"})`; // a second line goes below the first
   };
   site.onScene = onScene;
   old();
