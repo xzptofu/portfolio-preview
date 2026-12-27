@@ -19,7 +19,6 @@ pointer's light passes. The code is in `app/night-light/`, its pictures in
   text and flies straight to anything further away.
 - A research item with `data-star` is a star (up to four), a project with
   `data-lantern` is a lantern. Only the one being read is bright and named.
-- `data-note` on a section is the small line under its island's name.
 - Items have addresses too, such as `#pynol`.
 - The scene lies over the text. Its last shader leaves a clear window for the card, so the
   text scrolls inside the card with the page itself, and nothing has to follow it. Before

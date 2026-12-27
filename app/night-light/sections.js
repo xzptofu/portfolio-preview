@@ -42,8 +42,6 @@ export function createSections() {
     place.text = place.part.querySelector(".text");
     place.link = document.querySelector(`nav a[href="#${place.id}"]`);
     place.el = label("a", place.link.textContent, "place"); // always the same name as the navigation
-    const note = document.createElement("small");
-    note.textContent = place.part.dataset.note; place.el.append(note);
     place.el.href = `#${place.id}`; place.el.tabIndex = -1;
     const call = () => { site.beckon = i; mark(i); }, rest = () => { if (site.beckon === i) site.beckon = -1; mark(-1); };
     place.link.addEventListener("pointerenter", call); place.link.addEventListener("focus", call);
@@ -203,7 +201,7 @@ export function createSections() {
 
   site.put = (el, x, y, centre, view, inset = 0) => { // inset keeps a name inside the open part
     const [w, h] = site.size, end = site.aside || !site.card ? w : site.card.left, left = ((x - centre[0]) / view[0] + .5) * w;
-    el.style.transform = `translate(${inset ? Math.max(inset, Math.min(end - inset, left)) : left}px,${((y - centre[1]) / view[1] + .5) * h}px) translate(-50%,-50%)`;
+    el.style.transform = `translate(${inset ? Math.max(inset, Math.min(end - inset, left)) : left}px,${((y - centre[1]) / view[1] + .5) * h}px) translate(-50%,${inset ? "-.625em" : "-50%"})`; // a second line goes below the first
   };
   site.onScene = onScene;
   old();

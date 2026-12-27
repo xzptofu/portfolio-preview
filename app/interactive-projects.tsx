@@ -21,7 +21,7 @@ export const items: Item[] = [
     section: "research",
     title: publication.title,
     tag: "online",
-    mark: "Online learning",
+    mark: "Non-convex\nonline learning",
     meta: <>First author, with Lijun Zhang · <span>NeurIPS 2024</span></>,
     summary: "We study online learning with non-convex losses when the best decision keeps shifting. Our algorithms adapt without knowing in advance how much the environment will change, and their dynamic and adaptive regret are of the same order as known bounds for convex losses.",
     links: [
