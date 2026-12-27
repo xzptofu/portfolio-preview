@@ -46,7 +46,7 @@ nav a:hover, nav a[aria-current] { text-decoration: underline; }
 #labels { position: fixed; z-index: 2; inset: 0 0 auto; height: 100lvh; overflow: hidden; transition: opacity 1.2s; }
 body:not(.landed) #labels { opacity: 0; }
 .place, .mark { position: absolute; left: 0; top: 0; white-space: nowrap; line-height: 1.45; color: var(--night); text-shadow: 0 0 4px #050b1a, 0 1px 12px #050b1a, 0 0 22px #050b1a; will-change: transform; }
-.place { padding: 9px 14px; font-size: 21px; font-weight: 500; line-height: 1.2; text-align: center; text-decoration: none; opacity: 0; transition: opacity .5s; }
+.place { padding: 13px 30px; background: radial-gradient(closest-side, #050b1ac7, #050b1a8c 55%, #050b1a00); font-size: 21px; font-weight: 500; line-height: 1.2; text-align: center; text-decoration: none; opacity: 0; transition: opacity .5s; }
 .wide .place { opacity: 1; transition: opacity 1s .5s; }
 .place::after { content: ""; display: block; height: 1px; margin-top: 4px; background: currentColor; transform: scaleX(0); transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
 .place.hot::after, .place:hover::after { transform: none; }

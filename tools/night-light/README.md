@@ -26,6 +26,9 @@ pointer's light passes. The code is in `app/night-light/`, its pictures in
   window. `plate` in `sections.js` frames each island beside the card.
 - On narrow screens each section opens with a window onto its island, and its white
   sheet then scrolls over it.
+- The island being read stays awake. In the whole view, and beside the about text, all of
+  them do.
+- When the graphics card resets, the painted layers stand in and the scene is built again.
 - Waking all four islands raises the aurora. Each island also has its own effect:
   a constellation, radio rings, paper lanterns, glowing leaves.
 - The page starts with the original-size pictures, then swaps in larger ones:

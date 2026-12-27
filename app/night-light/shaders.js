@@ -25,7 +25,7 @@ SHADERS.advect = HEAD + `
 uniform sampler2D vel, src; uniform float dt, fade;
 void main(){
   vec2 p = uv - dt*texture(vel,uv).xy/vec2(ASPECT,1.);
-  o = texture(src,p)*fade;
+  o = min(vec4(900.),max(vec4(-900.),texture(src,p)*fade)); // in this order a broken value ends here
 }`;
 
 SHADERS.curl = HEAD + `
@@ -60,15 +60,18 @@ void main(){ vec2 g = .5*vec2(texture(prs,uv+vec2(px.x,0.)).x-texture(prs,uv-vec
 // How awake each spot is. Light wakes it at once; it drifts back to sleep slowly.
 SHADERS.wake = HEAD + `
 uniform sampler2D src, dye; uniform vec2 head, waveAt; uniform float dt, floorLevel, wave, power;
+uniform vec4 homes[4]; // the islands: middle, how awake each stays
 void main(){
   vec2 k = vec2(ASPECT,1.);
   float a = texture(src,uv).x;
-  a = floorLevel + (a-floorLevel)*exp(-dt/4.);
-  float near = power*exp(-pow(length((uv-head)*k)/.17,2.));
+  float rest = floorLevel;
+  for(int i=0;i<4;i++) rest = max(rest,homes[i].z*(1.-smoothstep(.95,1.55,length((uv-homes[i].xy)*vec2(1.2,1.4)/vec2(.17,.24)))));
+  a = rest + (a-rest)*exp(-dt*(a<rest ? 1.2 : .25));
+  vec2 off = (uv-head)*k/.17; float near = power*exp(-dot(off,off));
   float trail = min(1., textureLod(dye,uv,2.).x*1.1);
   float ring = wave>0. ? 1.15*smoothstep(0.,.12,wave-length((uv-waveAt)*k)) * step(wave,.79) : 0.;
   a = mix(a, max(a,max(max(near*1.15,trail),ring)), 1.-exp(-dt*9.));
-  o = vec4(a,0.,0.,1.);
+  o = vec4(min(4.,max(0.,a)),0.,0.,1.);
 }`;
 
 // Sparks: xy position, z remaining life, w brightness seed.
@@ -145,6 +148,7 @@ uniform vec4 rings[4]; // light rings: xy, radius, strength
 const vec2 K = vec2(ASPECT,1.);
 vec2 S(vec2 p){ return (p+vec2(.1,.35))/vec2(1.2,1.4); }
 float lum(vec3 c){ return dot(c,vec3(.3,.59,.11)); }
+float sq(float x){ return x*x; } // pow() of a negative number breaks on some graphics cards
 float N(vec2 p){ return texture(noise,p).x; }
 float fbm(vec2 p){ return texture(cloudy,p).x; }
 float awakeAt(vec2 p, float l){ return textureLod(awake,S(p),l).x; }
@@ -209,7 +213,7 @@ void main(){
       mir += (textureLod(maps,q,3.5).r*smoothstep(.05,.2,awakeAt(q,1.))*1.1+min(1.5,dyeAt(q,3.))*.7)*(1.-f*.75);
     }
     c += open*vec3(1.,.60,.27)*mir*.19*(.25+1.6*glint);
-    float moon = exp(-pow((pb.x-.895+(r.x+r.y)*.05)/.022,2.))*smoothstep(.18,.3,pb.y)*smoothstep(.62,.25,pb.y);
+    float moon = exp(-sq((pb.x-.895+(r.x+r.y)*.05)/.022))*smoothstep(.18,.3,pb.y)*smoothstep(.62,.25,pb.y);
     c += open*moon*glint*vec3(.34,.36,.46);
   }
   // Observatory: a beam from the open dome
@@ -222,10 +226,10 @@ void main(){
   // Signal station: rings leaving the dish
   if(isles.y>.01){
     vec2 v = (p-vec2(.746,.112))*K; float d = length(v), an = dot(v/max(d,1e-4),normalize(vec2(.75,-.66)));
-    float w = fract(d*7.5-time*.42), ring = exp(-pow((w-.5)*9.,2.));
+    float w = fract(d*7.5-time*.42), ring = exp(-sq((w-.5)*9.));
     c += vec3(.35,.85,1.)*ring*smoothstep(.45,.95,an)*exp(-d*3.4)*smoothstep(.015,.05,d)*isles.y*.62;
   }
-  light = vec4(c,awakeAt(pb,2.));
+  light = vec4(max(vec3(0.),c),awakeAt(pb,2.));
 
   // Mist behind the islands
   vec2 fp = p*K;
@@ -350,7 +354,7 @@ void main(){
       float r = length((pf-vec2(.785,.63))*K);
       float leaf = smoothstep(-.02,.10,f.g-f.r)*smoothstep(.07,.32,f.g)*(1.-m.g);
       float plant = max(leaf,smoothstep(.03,.12,f.g-f.b)*smoothstep(.02,-.10,f.r-f.g-.07)*exp(-r*r*60.));
-      float reach = smoothstep(isles.w*1.5,isles.w*1.5-.35,r), beat = pow(.5+.5*sin(r*16.-time*1.7+grain*5.),3.);
+      float reach = smoothstep(isles.w*1.5,isles.w*1.5-.35,r), beat = .5+.5*sin(r*16.-time*1.7+grain*5.); beat *= beat*beat;
       isl += vec3(.08,.95,.70)*plant*(.25+l*1.7)*reach*(.22+1.25*beat)*exp(-r*1.5)*isles.w*1.25;
     }
     // Flowing water
@@ -374,7 +378,7 @@ void main(){
   c += vec3(1.,.63,.26)*(1.-exp(-body*1.5))*.62 + vec3(1.,.86,.60)*(min(1.6,body*body*.45)+min(1.,fine*2.6));
   float hd = length((p-head)*K);
   c += power*(vec3(1.,.90,.70)*exp(-hd*hd/.00005)*2.2+vec3(1.,.62,.28)*(.0010/(hd*hd+.0022))*.45);
-  o = vec4(max(c,0.),1.);
+  o = vec4(min(vec3(900.),max(vec3(0.),c)),1.);
 }`;
 
 const POST = `#version 300 es
