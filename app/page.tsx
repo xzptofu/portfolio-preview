@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Citation from "./components/citation";
 import PaperChart from "./components/paper-chart";
-import { items, type Item } from "./interactive-projects";
+import { items, tags, type Item } from "./interactive-projects";
 import Scene from "./night-light/start";
 import { academicLinks, education, experiences, profile, publication, sections } from "./portfolio";
 import { sitePath } from "./site-path";
@@ -61,7 +61,7 @@ function ItemList({ section }: { section: Item["section"] }) {
     const { byline = item.meta, figure, more } = extras[item.id] ?? {};
     return (
       <article key={item.id} id={item.id} {...{ [beacon]: item.mark }}>
-        <h3>{item.title}</h3>
+        <div className="titled"><h3>{item.title}</h3><span className={`tag ${item.tag}`}>{tags[item.tag]}</span></div>
         <p className="byline">{byline}</p>
         <p>{item.summary}</p>
         {(item.links.length > 0 || more) && <div className="links">{item.links.map((link) => <a key={link.href} href={link.href}>{link.label}</a>)}{more}</div>}
