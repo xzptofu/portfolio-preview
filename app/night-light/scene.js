@@ -169,7 +169,7 @@ async function start(signal) {
   let there = SITE.aside ? 0 : 1; // the white card: 0 out of the way, 1 in place
   let blank = true; // the canvas was cleared and has to be drawn
   let quality = 1; // share of the window's own sharpness the picture is drawn at
-  const LAND = 2.3;
+  const LAND = 2.3, direct = SITE.chosen >= 0 || document.body.classList.contains("landed"); // arriving at a section, or back after a reset
 
   // The picture is drawn in high range, then bloom is gathered at falling sizes. The
   // canvas keeps the window's sharpness; only the buffers behind it change with speed.
@@ -267,7 +267,7 @@ async function start(signal) {
     pass(P.advect, dye, { vel: vel.a.tex, src: dye.a.tex, dt, fade: Math.exp(-dt * .8) });
     mip(dye);
     const wave = landed ? (clock - LAND) * .3 / 1.4 : 0;
-    pass(P.wake, awake, { src: awake.a.tex, dye: dye.a.tex, head: toSim(head), waveAt: toSim(PLAZA), dt, wave, power, floorLevel: landed && clock > LAND + 3 ? .17 + .75 * together : 0,
+    pass(P.wake, awake, { src: awake.a.tex, dye: dye.a.tex, head: toSim(head), waveAt: toSim(PLAZA), dt, wave, power, floorLevel: landed && (direct || clock > LAND + 3) ? .17 + .75 * together : 0,
       homes: isles.flatMap((level, i) => [...toSim(places[i].heart), landed ? level * .92 : 0, 0]) });
     mip(awake);
     pass(P.sparks, sparks, { src: sparks.a.tex, vel: vel.a.tex, dye: dye.a.tex, head: toSim(head), dt, time, power });
@@ -523,7 +523,11 @@ async function start(signal) {
       if (!skipDraw) draw();
     },
   };
-  if (SITE.chosen >= 0 || document.body.classList.contains("landed")) { // arriving at a section, or back after a reset: skip the opening flight
+  if (direct) { // skip the opening flight and find everything awake, however slow the machine
+    isles.fill(1); together = 1; aurora = 1.1;
+    gl.clearColor(.92, 0, 0, 1);
+    for (const { fb } of [awake.a, awake.b]) { gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.clear(gl.COLOR_BUFFER_BIT); }
+    gl.clearColor(0, 0, 0, 0);
     clock = LAND - .01; head[0] = PLAZA[0]; head[1] = PLAZA[1]; cam.c = [.5, .45]; cam.z = 1;
   }
   if (still) { // one calm, fully lit frame

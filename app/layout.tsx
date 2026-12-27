@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { sitePath } from "./site-path";
+import { basePath, sitePath } from "./site-path";
 import "./base.css";
 
 const title = "Zhipan Xu — Personal Homepage";
@@ -10,11 +10,16 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://xzptofu.github.io"),
   title,
   description,
-  robots: { index: false, follow: false },
+  robots: basePath ? { index: false, follow: false } : { index: true, follow: true }, // only the real address is for search engines
+  alternates: { canonical: "https://xzptofu.github.io/" },
   icons: { icon: sitePath("/favicon.svg") },
-  openGraph: { title, description, url: "https://xzptofu.github.io/portfolio-preview/", siteName: "Zhipan Xu", type: "website", images: [image] },
+  openGraph: { title, description, url: "https://xzptofu.github.io/", siteName: "Zhipan Xu", type: "website", images: [image] },
   twitter: { card: "summary_large_image", title, description, images: [image.url] },
 };
+
+// The two addresses the stylesheets need.
+const files = `@font-face { font-family: "Newsreader"; src: url("${sitePath("/fonts/newsreader-latin-variable.woff2")}") format("woff2"); font-weight: 200 800; font-display: swap; }
+:root { --sky: url("${sitePath("/night-light/back.webp")}"); }`;
 
 export const viewport: Viewport = { themeColor: "#0b1730" };
 
@@ -23,6 +28,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en">
       <head>
         <link rel="preload" href={sitePath("/fonts/newsreader-latin-variable.woff2")} as="font" type="font/woff2" crossOrigin="anonymous" />
+        <style dangerouslySetInnerHTML={{ __html: files }} />
       </head>
       <body>{children}</body>
     </html>

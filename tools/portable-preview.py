@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Copy the built site into a folder that works from any address, for private previews.
 
-    npm run build && python tools/portable-preview.py FOLDER
+    NEXT_PUBLIC_BASE_PATH=/portfolio-preview npm run build && python tools/portable-preview.py FOLDER
 
-The real site expects to live at /portfolio-preview and starts through React. This copy
-has relative addresses, the plain source of the scene and styles, and no React.
+The address in that build marks the places that this script makes relative. The real site
+lives at the root and starts through React. This copy has relative addresses, the plain source of the scene and styles, and no React.
 """
 import re
 import shutil
@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 root, base = Path(__file__).resolve().parents[1], "/portfolio-preview/"
-live = "https://xzptofu.github.io" + base
+live = "https://xzptofu.github.io/"
 out = Path(sys.argv[1]).resolve()
 if out.exists() and any(out.iterdir()):
     sys.exit(f"{out} is not empty")
@@ -28,6 +28,8 @@ button.addEventListener("click", async () => {
 ABOUT = {
     "index": "An academic homepage on a white card over floating islands at night. It opens on the whole scene, then the card appears. The camera flies from island to island as the text scrolls: a plaza for the about text, an observatory for research, a greenhouse for experience and education, a workshop for projects and a signal station for contact. The publication comes with authors, venue, abstract, figure and citation. An animated, illustrated WebGL portfolio.",
 }
+if base not in (root / "out/index.html").read_text():
+    sys.exit("build with NEXT_PUBLIC_BASE_PATH=/portfolio-preview first")
 pages = {"index": ("home.css", SCENE + COPY)}
 
 for name, (style, script) in pages.items():
@@ -45,7 +47,7 @@ for name, (style, script) in pages.items():
     (out / f"{name}.html").write_text(html)
 
 for source in ("app/base.css", "app/night-light/home.css"):
-    (out / Path(source).name).write_text((root / source).read_text().replace(base, ""))
+    (out / Path(source).name).write_text((root / source).read_text())
 (out / "night-light").mkdir()
 for source in [*(root / "app/night-light").glob("*.js"), *(root / "public/night-light").iterdir()]:
     shutil.copy(source, out / "night-light")
