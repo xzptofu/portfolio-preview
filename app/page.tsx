@@ -91,7 +91,6 @@ export default function Home() {
       <div className="cover" aria-hidden="true">
         <div className="name">
           <div>{profile.name}</div>
-          <p>Graduate student at UC Berkeley.<br />My research focuses on learning in dynamic environments.</p>
         </div>
       </div>
       <header>
@@ -110,7 +109,7 @@ export default function Home() {
               <h1 id="about-title">{profile.name} <span lang="zh">{profile.chineseName}</span></h1>
               <p>I am a graduate student in <a href={academicLinks.department}>Electrical Engineering and Computer Sciences</a> at <a href={academicLinks.berkeley}>UC Berkeley</a>.</p>
               <p>Previously, I received my B.S. from the <a href={academicLinks.nanjingCS}>School of Computer Science</a>, <a href={academicLinks.nanjing}>Nanjing University</a>, where I was very fortunate to be advised by <a href={academicLinks.advisor}>Prof. Lijun Zhang</a> in the <a href={academicLinks.lab}>LAMDA</a> Group, led by <a href={academicLinks.labLead}>Prof. Zhi-Hua Zhou</a>.</p>
-              <p>My research focuses on learning in dynamic environments.</p>
+              <p>My research focuses on learning in dynamic environments, with current work in robotics, <span className="whole">LLM agents</span>, and AI for finance.</p>
               <div className="links">
                 <a href={`mailto:${profile.email}`}>{profile.email}</a>
                 <a href={profile.cv}>Résumé</a>
