@@ -43,7 +43,7 @@ export const experiences: { organization: string; role: string; period: string; 
   },
   {
     organization: "X-Square Asset", role: "Quantitative Research Intern", period: "Feb 2025 — May 2025",
-    summary: "Return Prediction, Feature Selection, Strategy Selection",
+    summary: "Developed a minute-level return prediction model for index futures and an online system that selects trading strategies daily.",
   },
   {
     organization: "LAMDA Group, Nanjing University", role: "Undergraduate Researcher", period: "Jul 2023 — Mar 2024",
