@@ -43,9 +43,9 @@ const extras: Record<string, { byline?: ReactNode; figure?: ReactNode; more?: Re
 
 // A section of the page, beside the island the camera has flown to.
 function Part({ id, children }: { id: SectionId; children: ReactNode }) {
-  const { title, note } = sections.find((section) => section.id === id)!;
+  const { title } = sections.find((section) => section.id === id)!;
   return (
-    <section className="part" id={id} data-note={note} aria-labelledby={`${id}-title`}>
+    <section className="part" id={id} aria-labelledby={`${id}-title`}>
       <div className="text">
         <h2 id={`${id}-title`}>{title}</h2>
         {children}
@@ -104,7 +104,7 @@ export default function Home() {
       <button className="view" type="button">See all the islands</button>
       <main>
         <div className="reading">
-          <section className="part" id="about" data-note={sections[0].note} aria-labelledby="about-title">
+          <section className="part" id="about" aria-labelledby="about-title">
             <div className="text">
               <img className="portrait" src={profile.portrait} width="338" height="336" alt={profile.name} />
               <h1 id="about-title">{profile.name} <span lang="zh">{profile.chineseName}</span></h1>

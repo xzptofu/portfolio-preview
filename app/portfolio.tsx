@@ -13,13 +13,13 @@ export const profile = {
 };
 
 // The page's five sections, in the order they are scrolled through. Each has an
-// island; the note is the small line under the island's name.
+// island.
 export const sections = [
-  { id: "about", title: "About", note: "UC Berkeley · Nanjing University" },
-  { id: "research", title: "Research", note: "NeurIPS 2024 · BAIR" },
-  { id: "experience", title: "Experience", note: "BAIR · EvoQuant · X-Square" },
-  { id: "projects", title: "Projects", note: "Cal Hacks 13.0" },
-  { id: "contact", title: "Contact", note: "Email · Scholar · GitHub" },
+  { id: "about", title: "About" },
+  { id: "research", title: "Research" },
+  { id: "experience", title: "Experience" },
+  { id: "projects", title: "Projects" },
+  { id: "contact", title: "Contact" },
 ] as const;
 
 export const academicLinks = {
