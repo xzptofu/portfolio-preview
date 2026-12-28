@@ -111,31 +111,29 @@ button + span { margin-left: 14px; color: var(--quiet); font-size: calc(16 * var
 figure { max-width: calc(440 * var(--u)); margin: 14px 0 6px; }
 figure img { display: block; width: 100%; height: auto; border-radius: 4px; }
 figure:has(.diagram) { max-width: calc(720 * var(--u)); margin-top: 20px; }
-.diagram svg { display: block; width: 100%; height: auto; overflow: visible; font-size: 15px; }
+.diagram svg { display: block; width: 100%; height: auto; fill: var(--ink); font-size: 15px; }
 .diagram path { fill: none; }
-.diagram .algorithm { fill: #edf1fb; }
+.diagram .middle { text-anchor: middle; }
+.diagram .end { text-anchor: end; }
+.diagram .quiet { fill: var(--quiet); }
+.diagram .title { font-size: 17px; font-weight: 600; }
+.diagram .symbol { font-size: 17px; font-style: italic; }
+.diagram .index { font-size: 12px; font-style: italic; }
+.diagram .learner { fill: #edf1fb; }
 .diagram .environment { fill: #f3eee1; }
-.diagram .title { fill: var(--ink); font-size: 17px; font-weight: 600; }
-.diagram .module { fill: var(--ink); }
-.diagram .symbol { fill: var(--ink); font-size: 18px; font-style: italic; text-anchor: middle; }
-.symbol tspan { font-size: 12px; }
-.diagram .time { font-size: 14px; }
-.diagram .thin { stroke: #7d889f; stroke-width: 1.3; }
+.diagram .schedule { fill: var(--paper); stroke: #7d889f; stroke-dasharray: 4 3; }
+.diagram .framed { stroke: #edf1fb; stroke-width: 7; stroke-linejoin: round; paint-order: stroke; }
+.diagram .step { fill: var(--paper); stroke: #7d889f; }
 .diagram .way { stroke: #7d889f; stroke-width: 1.8; }
-.diagram .strong { stroke: #2b479a; stroke-width: 3; }
-.bar { fill: #2b479a; }
-.bar.shade-1 { fill: #6a85cf; }
-.bar.shade-2 { fill: #a9bae6; }
-.slot { fill: var(--paper); stroke: #7d889f; stroke-width: 1.2; stroke-dasharray: 3.5 2.5; }
-.merge path { stroke: #2b479a; }
-.merge circle { fill: #2b479a; }
-.lens circle { fill: var(--paper); stroke: #c27a1c; stroke-width: 1.8; }
-.lens path, .losses path { stroke: #2b479a; stroke-width: 2; }
-.lens .cut { stroke: #c27a1c; stroke-dasharray: 3 2.4; }
-.losses .shade-1 { stroke: #7f97d6; }
-.losses .shade-2 { stroke: #b3c2e8; }
+.diagram .decision { stroke: #2b479a; stroke-width: 3; }
+.diagram .weight { stroke: #6a85cf; }
+.diagram .meta, .descent circle, .domain circle { fill: #2b479a; }
+.descent path { stroke: #a9bae6; stroke-width: 2; }
+.descent .steps { stroke: #2b479a; stroke-width: 1.6; }
 .domain path { fill: #d5def5; stroke: #7f97d6; stroke-width: 1.6; }
-.domain circle { fill: #2b479a; }
+.losses path { stroke: #2b479a; stroke-width: 2; }
+.losses .next { stroke: #7f97d6; }
+.losses .first { stroke: #b3c2e8; }
 .diagram .upright { display: none; }
 @media (max-width: 700px), (min-width: 901px) and (max-width: 1240px) {
   .diagram svg { display: none; }
