@@ -502,6 +502,7 @@ async function start(signal) {
       gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, w, Math.min(strip, h - y), gl.RGBA, gl.UNSIGNED_BYTE, img);
       gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+      settleUntil = Math.max(settleUntil, performance.now() + 300); // busy with this, not slow
       await pause();
     }
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fresh);
@@ -523,7 +524,9 @@ async function start(signal) {
   // Hold 60 frames a second: when frames keep arriving late, draw the picture a little
   // smaller; when there is time to spare, try larger again. If drawing smaller does not
   // help, size is not what is slow (a power-saving limit, say), so sharpness comes back.
-  let before = 0, pace = 1 / 60, settleUntil = performance.now() + 1200, gaps = [], calm = 0, tries = 2, raised = false, atFull = 0, tuning = true;
+  // A machine that has held the full size is not slow: a busy spell gets a few seconds to
+  // pass before anything changes, and the full size returns as soon as it has.
+  let before = 0, pace = 1 / 60, settleUntil = performance.now() + 1200, gaps = [], calm = 0, spell = 0, steady = false, patience = 8, raised = false, atFull = 0, tuning = true;
   function tune(now, gap) {
     if (!tuning || now < settleUntil || gap > .25) { gaps = []; return; }
     if (gaps.push(gap) < 40) return;
@@ -531,15 +534,18 @@ async function start(signal) {
     gaps = [];
     if (late > .2) {
       calm = 0;
-      if (raised) { tries--; raised = false; } // larger was too much; do not ask too often
+      if (raised) { patience = Math.min(64, patience * 2); raised = steady = false; } // larger was too much; wait longer before asking again
+      if (steady && ++spell < 3) return;
       if (quality === 1) atFull = typical;
       if (quality > lowest) quality = Math.max(lowest, quality * .84);
       else if (atFull && typical > atFull * .9) { quality = 1; tuning = false; }
       else return;
     } else {
+      spell = 0;
       if (++calm >= 3) raised = false;
-      if (late > .05 || quality === 1 || !tries || calm < 8) return;
-      quality = Math.min(1, quality / .84); calm = 0; raised = true;
+      if (calm >= 8 && quality === 1) steady = true;
+      if (late > .05 || quality === 1 || calm < patience) return;
+      quality = steady ? 1 : Math.min(1, quality / .84); calm = 0; raised = true;
     }
     settleUntil = now + 250;
     buffers();
@@ -555,12 +561,13 @@ async function start(signal) {
   function count(now) {
     counted++;
     if (now - since < 500) return;
-    if (meter) meter.textContent = `${Math.round(counted * 1000 / (now - since))} fps · ${hdr.w}×${hdr.h} · ${Math.round(quality * 100)}%${resting ? " · reading" : ""}`;
+    if (meter) meter.textContent = `${Math.round(counted * 1000 / (now - since))} fps · ${hdr.w}×${hdr.h} · ${Math.round(quality * 100)}%${resting ? " · resting" : ""}`;
     counted = 0; since = now;
   }
-  // While someone reads, the scene keeps still company: half the frames once the camera
-  // has arrived, and none at all when the text covers it.
-  let resting = false, awakeUntil = 0, seen = -1, began = 0;
+  // Half the frames are enough once a phone's camera has arrived, or beside a wide text that
+  // nobody has touched for two minutes; none at all are drawn when the text covers the scene.
+  let resting = false, awakeUntil = 0, seen = -1, began = 0, touched = performance.now();
+  for (const kind of ["pointermove", "pointerdown", "scroll", "keydown"]) addEventListener(kind, () => { touched = performance.now(); }, { passive: true, signal });
   function frame(now) {
     if (signal.aborted) return;
     if (!window.nightLight.paused) requestAnimationFrame(frame);
@@ -570,7 +577,7 @@ async function start(signal) {
       if (SITE.flowing() && !SITE.arriving()) SITE.cut();
     }
     if (SITE.chosen !== seen) { seen = SITE.chosen; awakeUntil = now + 5000; }
-    const rest = seen >= 0 && now > awakeUntil && clock - pointerAt > 3;
+    const rest = seen >= 0 && (SITE.narrow() ? now > awakeUntil && clock - pointerAt > 3 : now - touched > 120000);
     if (rest !== resting) { resting = rest; gaps = []; settleUntil = now + 300; }
     if (SITE.flowing() && !SITE.arriving()) {
       // A phone draws a picture for every window ahead of time, one now and then, and
