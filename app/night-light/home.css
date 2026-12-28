@@ -110,25 +110,16 @@ button + span { margin-left: 14px; color: var(--quiet); font-size: calc(16 * var
 .whole { white-space: nowrap; }
 figure { max-width: calc(440 * var(--u)); margin: 14px 0 6px; }
 figure img { display: block; width: 100%; height: auto; border-radius: 4px; }
-figure:has(.diagram) { max-width: calc(760 * var(--u)); margin-top: 20px; }
-.diagram { --deep: #2b479a; --flow: #3557b7; --warm: #cf8a2d; --plain: #8b95aa; --ground: #eef2fb; --back: var(--paper); }
-.diagram svg { display: block; width: 100%; height: auto; font-size: 14px; fill: var(--quiet); }
-.diagram path { fill: none; }
-.diagram .ground { fill: var(--ground); }
-.diagram .gap { fill: var(--back); }
-.diagram .line { stroke: var(--plain); stroke-width: 1.4; }
+figure:has(.diagram) { max-width: calc(720 * var(--u)); margin-top: 20px; }
+.diagram svg { display: block; width: 100%; height: auto; fill: var(--quiet); font-size: 14px; text-anchor: middle; }
+.diagram path { fill: none; stroke: #7d889f; stroke-width: 1.2; }
+.diagram .group { fill: none; stroke: #c3c8d4; }
+.diagram .part-of { stroke-dasharray: 4 3; }
 .diagram .term { fill: var(--ink); font-size: 15.5px; font-weight: 600; }
-.diagram .symbol { font-size: 17px; font-style: italic; }
-.diagram .symbol tspan { font-size: 11px; }
-.stream path { stroke: var(--flow); }
-.gate { stroke: var(--deep); stroke-width: 8; stroke-linecap: round; }
-.base circle { fill: var(--deep); }
-.base circle:first-child { fill: var(--back); stroke: var(--flow); stroke-width: 1.5; }
-.sum :is(path, circle) { fill: var(--deep) !important; }
-.sum text { fill: #fff; font-size: 23px; text-anchor: middle; }
-.loss path { stroke: var(--warm); stroke-linecap: round; }
-.loss circle { fill: var(--warm); }
-.diagram stop { stop-color: var(--warm); }
+.module rect { fill: #e7ecf9; stroke: #b7c5ea; }
+.module text { fill: #2b479a; font-size: 15px; }
+.diagram .symbol { font-size: 16.5px; font-style: italic; }
+.symbol tspan { font-size: 11px; }
 .diagram .upright { display: none; }
 @media (max-width: 700px), (min-width: 901px) and (max-width: 1240px) {
   .diagram svg { display: none; }
