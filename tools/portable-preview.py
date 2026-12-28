@@ -51,7 +51,7 @@ for source in ("app/base.css", "app/night-light/home.css"):
 (out / "night-light").mkdir()
 for source in [*(root / "app/night-light").glob("*.js"), *(root / "public/night-light").iterdir()]:
     shutil.copy(source, out / "night-light")
-for source in ("fonts/newsreader-latin-variable.woff2", "fonts/Newsreader-OFL.txt", "research/pynol-architecture.png", "research/PyNOL-LICENSE.txt", "fun-projects/not-my-fault-demo.jpg", "favicon.svg"):
+for source in ("fonts/newsreader-latin-variable.woff2", "fonts/Newsreader-OFL.txt", "research/PyNOL-LICENSE.txt", "fun-projects/not-my-fault-demo.jpg", "favicon.svg"):
     (out / source).parent.mkdir(exist_ok=True)
     shutil.copy(root / "public" / source, out / source)
 
