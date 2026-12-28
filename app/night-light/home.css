@@ -84,11 +84,11 @@ article { clear: both; padding: 18px 0 12px; }
 /* The field of an item, in a box of its colour, stands at the right like a date. */
 .titled { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px 24px; }
 .titled h3 { text-wrap: balance; }
-.tag { flex: none; margin-top: 1px; padding: 2px 9px; border: 1px solid; border-radius: 4px; font-size: calc(15 * var(--u)); font-weight: 500; line-height: 1.4; white-space: nowrap; }
-.online { border-color: #b7c5ea; background: #e7ecf9; color: #2b479a; }
-.robotics { border-color: #a5d3c3; background: #dff1ea; color: #0b6450; }
-.finance { border-color: #e6c68c; background: #fbecd1; color: #86480a; }
-.fun { border-color: #e5b9ce; background: #f9e6ee; color: #8d2f5f; }
+.tag { flex: none; margin-top: 1px; padding: 1px 8px; border: 1px solid; border-radius: 3px; font-size: calc(14.5 * var(--u)); line-height: 1.45; white-space: nowrap; }
+.online { border-color: #a9b6cf; color: #3d537f; }
+.robotics { border-color: #a5bfb3; color: #35624f; }
+.finance { border-color: #d0ba93; color: #7a5a26; }
+.fun { border-color: #d0b0bd; color: #82485f; }
 
 /* An opened abstract or citation takes a row of its own under the links. */
 .links { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 22px; margin-top: 6px; }
@@ -108,8 +108,12 @@ button + span { margin-left: 14px; color: var(--quiet); font-size: calc(16 * var
 .whole { white-space: nowrap; }
 figure { max-width: calc(440 * var(--u)); margin: 14px 0 6px; }
 figure img { display: block; width: 100%; height: auto; border-radius: 4px; }
-.diagram { max-width: calc(600 * var(--u)); margin-top: 20px; background: var(--paper); }
-.diagram img { mix-blend-mode: multiply; } /* its white ground takes the figure's colour, which is the card's */
+.diagram { margin-top: 20px; }
+.diagram svg { display: block; width: 100%; height: auto; font-size: 14.5px; fill: var(--ink); }
+.diagram path { fill: none; stroke: #a9b6cf; }
+.root { font-size: 16px; font-weight: 600; }
+.branch { font-weight: 550; }
+.built { fill: var(--quiet); }
 figcaption { text-wrap: pretty; margin-top: 10px; color: var(--quiet); font-size: calc(16 * var(--u)); line-height: 1.45; }
 .chart { max-width: none; margin-top: 18px; }
 .legend { display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: calc(16 * var(--u)); }
@@ -151,13 +155,13 @@ li a { display: inline-flex; align-items: center; min-height: 46px; font-size: c
 
   header { inset: auto 0 0; padding: 4px 12px max(6px, env(safe-area-inset-bottom)); transition: transform .35s; }
   header::before { border-top: 1px solid #33456c; background: #0b1730fa; } /* not quite solid: behind a solid bar Chrome shortens the scene at the wrong end */
-  .away:not(.wide) header:not(:focus-within) { transform: translateY(100%); }
+  .away header:not(:focus-within), .wide header:not(:focus-within) { transform: translateY(100%); } /* over the whole scene the islands' names lead everywhere */
   .brand, nav a[href$=".pdf"] { display: none; } /* the résumé is in the first and the last sheet */
   .place { padding: 10px 22px; font-size: 19px; }
   nav { display: flex; justify-content: space-between; width: min(100%, 520px); margin: auto; }
   header a { justify-content: center; padding: 0 clamp(4px, 1.8vw, 10px); font-size: clamp(13.5px, 4.2vw, 18px); }
-  .view { position: absolute; left: auto; right: 12px; top: 12px; bottom: auto; }
-  .wide .view { position: fixed; top: auto; right: auto; bottom: calc(58px + max(6px, env(safe-area-inset-bottom))); }
+  .view { position: absolute; left: auto; right: 0; top: 4px; bottom: auto; padding: 0 22px; border: 0; background: radial-gradient(closest-side, #050b1ac7, #050b1a8c 55%, #050b1a00); text-decoration: underline #f6efdf80 1px; text-underline-offset: 6px; }
+  .wide .view { position: fixed; top: auto; right: auto; bottom: max(14px, env(safe-area-inset-bottom)); }
   .cover::before { content: ""; position: absolute; inset: 0; background: linear-gradient(#071024cc 94px, #07102400 210px); }
   .name { top: 30px; left: 50%; width: min(420px, 90vw); }
   .name div { font-size: 62px; }
