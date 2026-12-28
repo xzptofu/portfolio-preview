@@ -32,6 +32,7 @@ export function createSections() {
     card: null, // where the card lies; on narrow screens the text comes in sheets instead
     free: { x0: 0, x1: 1, y0: 0, y1: 1 }, // the part of the window the text leaves open
     shown: 1, // how much of the scene's height the sheets leave visible
+    foot: 0, // the share of the scene's height behind a phone's navigation
     drop: 0, // how far down the window the open part still is, as it scrolls in between two sheets
     pan: null, // where a finger has pulled the whole view to
     stars: [], lanterns: [], lit: {}, pointed: null, changed() {}, signal() {}, arrived() {}, toWorld: null,
@@ -73,6 +74,7 @@ export function createSections() {
     if (!world.clientWidth || !world.clientHeight) return; // the window is folded away: keep what was known
     const [w, h] = site.size = [world.clientWidth, world.clientHeight], place = places[site.chosen];
     site.card = narrow.matches ? null : card.getBoundingClientRect();
+    site.foot = narrow.matches ? (h - innerHeight + document.querySelector("header").offsetHeight) / h : 0;
     if (!place) site.free = { x0: 0, x1: 1, y0: 0, y1: 1 };
     else if (narrow.matches) site.free = { x0: 0, x1: 1, y0: 0, y1: place.text.offsetTop / h };
     else site.free = { x0: 0, x1: site.card.left / w, y0: 50 / h, y1: 1 };

@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import Citation from "./components/citation";
 import PaperChart from "./components/paper-chart";
-import PynolDiagram from "./components/pynol-diagram";
 import { items, tags, type Item } from "./interactive-projects";
 import Scene from "./night-light/start";
 import { academicLinks, education, experiences, profile, publication, sections } from "./portfolio";
@@ -26,7 +25,13 @@ const extras: Record<string, { byline?: ReactNode; figure?: ReactNode; more?: Re
       <Citation text={publication.citation} />
     </>,
   },
-  pynol: { figure: <PynolDiagram /> },
+  pynol: {
+    figure: (
+      <figure className="diagram">
+        <img src={sitePath("/research/pynol-architecture.png")} width="1783" height="842" loading="lazy" alt="PyNOL consists of a learner, built from base, meta, schedule and specification modules, and an environment, built from a domain and a loss function." />
+      </figure>
+    ),
+  },
   "not-my-fault": {
     figure: (
       <figure>
