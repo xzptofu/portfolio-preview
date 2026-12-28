@@ -1,59 +1,63 @@
 import type { ReactNode } from "react";
 
-// What PyNOL is made of, after its documentation: a learner of four modules, which combine into the
-// algorithms, and an environment of two. Every module has a small picture of what it does.
-const wide = (width: number) => ({ strokeWidth: width });
-const pictures: Record<string, ReactNode> = {
-  base: <><ellipse className="pale" rx="35" ry="19" /><ellipse className="tint" rx="20" ry="10.5" /><path className="main" d="M-33 -15L-19 7L-9 -5L-3 2" /><g className="dots"><circle cx="-33" cy="-15" r="2.6" /><circle cx="-19" cy="7" r="2.6" /><circle cx="-9" cy="-5" r="2.6" /><circle cx="-1" cy="1" r="3.4" /></g></>,
-  meta: <><path className="soft" style={wide(2)} d="M-32 -17C-8 -17 -8 0 14 0" /><path className="soft" style={wide(3.4)} d="M-32 17C-8 17 -8 0 14 0" /><path className="main" style={wide(5)} d="M-32 0H14" /><path className="main" d="M14 0H35m-5 -4.5l5 4.5l-5 4.5" /><g className="dots"><circle cx="-34" cy="-17" r="3.4" /><circle cx="-34" cy="0" r="3.4" /><circle cx="-34" cy="17" r="3.4" /><circle cx="14" cy="0" r="7" /></g></>,
-  schedule: <><path className="soft" style={wide(5)} d="M-33 -15h12M-15 -15h12M3 -15h12M21 -15h12" /><path className="mid" style={wide(5)} d="M-33 -4h30M3 -4h30" /><path className="main" style={wide(5)} d="M-33 7h66" /><path className="axis" d="M-36 18H37m-4 -3.5l4 3.5l-4 3.5" /></>,
-  specification: <><path className="main" d="M-30 -20C-16 24 16 24 30 -20" /><path className="cut" d="M-6 24L36 -7" /><g className="dots"><circle cx="13.5" cy="9.5" r="3.4" /></g></>,
-  domain: <><path className="tint" d="M-26 6L-17 -16L10 -20L28 -3L17 18L-12 20Z" /><g className="dots"><circle cx="4" cy="0" r="3.4" /></g></>,
-  "loss function": <><path className="soft" d="M-36 -12C-30 18 -14 18 -8 -12" /><path className="mid" d="M-20 -16C-12 24 6 24 14 -16" /><path className="main" d="M0 -20C10 26 26 26 36 -20" /></>,
-};
+// PyNOL by its parts: the learner's four modules, the same four put together as one algorithm, and the
+// environment it plays against. Base learners fill the schedule, meta merges them into the decision,
+// and the specification shapes the loss that comes back.
+const rows = [[-55, -19], [-22, 0], [11, 19]];
+const Bars = () => rows.map(([x, y], i) => <rect key={y} className={`bar shade-${i}`} x={x} y={y - 5.5} width={55 - x} height="11" rx="3" />);
+const Slots = () => <><path className="thin" d="M-60 35H60m-5 -4l5 4l-5 4" />{rows.map(([x, y]) => <rect key={y} className="slot" x={x - 2.5} y={y - 8} width={60 - x} height="16" rx="5" />)}</>;
+const Merge = () => <g className="merge"><path strokeWidth="1.8" d="M0 -19C22 -19 20 0 44 0" /><path strokeWidth="5" d="M0 0H44" /><path strokeWidth="3" d="M0 19C22 19 20 0 44 0" /><circle cx="46" r="8.5" /></g>;
+const Lens = () => <g className="lens"><circle r="17" /><path d="M-9.5 -8C-5 11 5 11 9.5 -8" /><path className="cut" d="M-6 10.5L13 -4" /></g>;
+const Domain = () => <g className="domain"><path d="M-24 5L-16 -15L9 -18L25 -3L16 16L-11 18Z" /><circle cx="3" r="3.4" /></g>;
+const Loss = () => <g className="losses"><path className="shade-2" d="M-34 -11C-28 17 -13 17 -7 -11" /><path className="shade-1" d="M-19 -15C-11 22 6 22 14 -15" /><path d="M0 -18C9 24 25 24 34 -18" /></g>;
 
-type Place = [name: string, first: string, second: string, x: number, y: number];
-const Modules = ({ places }: { places: Place[] }) => places.map(([name, first, second, x, y]) => (
-  <g key={name} transform={`translate(${x} ${y})`}>
-    <g className="picture">{pictures[name]}</g>
-    <text className="term" y="50">{name}</text><text y="69">{first}</text><text y="86">{second}</text>
-  </g>
-));
-const Exchange = ({ x, y, name, word, anchor }: { x: number; y: number; name: string; word: string; anchor?: "start" | "end" }) => (
-  <text x={x} y={y} style={{ textAnchor: anchor }}>{word} <tspan className="symbol">{name}</tspan><tspan className="symbol index" dy="3">t</tspan></text>
-);
-
-const Brace = ({ from, to, y }: { from: number; to: number; y: number }) => {
-  const middle = (from + to) / 2;
-  return <path className="brace" d={`M${from} ${y}q0 8 8 8H${middle - 8}q8 0 8 8q0 -8 8 -8H${to - 8}q8 0 8 -8`} />;
-};
+const At = ({ x, y, k = 1, children }: { x: number; y: number; k?: number; children: ReactNode }) => <g transform={`translate(${x} ${y}) scale(${k})`}>{children}</g>;
+const Symbol = ({ x, y, name }: { x: number; y: number; name: string }) => <text className="symbol" x={x} y={y}>{name}<tspan dy="3">t</tspan></text>;
+const parts: [string, ReactNode][] = [["base", <Bars key="b" />], ["schedule", <At key="s" x={0} y={-6}><Slots /></At>], ["meta", <At key="m" x={-22} y={0}><Merge /></At>], ["specification", <Lens key="l" />]];
+const Assembly = ({ x, y }: { x: number; y: number }) => <At x={x} y={y} k={1.15}><Slots /><Bars /><At x={60} y={0}><Merge /></At><text className="symbol time" x="70" y="39">t</text></At>;
 
 const Along = () => (
   <svg viewBox="0 0 720 224">
-    <rect className="learner" width="440" height="176" rx="10" /><rect className="environment" x="520" width="200" height="176" rx="10" />
-    <text className="title" x="18" y="29">Learner</text><text className="title" x="538" y="29">Environment</text>
-    <Modules places={[["base", "algorithms", "such as OGD", 60, 73], ["meta", "combines their", "decisions", 166, 73], ["schedule", "sets step sizes", "and intervals", 272, 73], ["specification", "surrogate losses", "and optimism", 380, 73], ["domain", "the feasible", "decisions", 570, 73], ["loss function", "revealed in", "every round", 666, 73]]} />
-    <Brace from={18} to={422} y={184} /><text x="220" y="219">combined into <tspan className="term">Ader, Sword, AFLH …</tspan></text>
-    <path className="arrow" d="M449 80H511m-6 -5l6 5l-6 5M511 106H449m6 -5l-6 5l6 5" />
-    <Exchange x={480} y={68} word="decision" name="x" /><Exchange x={480} y={128} word="loss" name="f" />
+    <text className="title" x="0" y="17">Learner</text>
+    {parts.map(([name, part], i) => <g key={name}><text className="module" x="0" y={57 + i * 51}>{name}</text><At x={150} y={52 + i * 51} k={i < 2 ? 0.62 : 0.82}>{part}</At></g>)}
+    <path className="thin" d="M200 32q8 0 8 8V116q0 8 8 8q-8 0 -8 8V214q0 8 -8 8" />
+    <rect className="algorithm" x="230" y="1" width="296" height="222" rx="10" />
+    <text className="title" x="378" y="28" textAnchor="middle">Ader, Sword, AFLH …</text>
+    <path className="way" d="M596 184H256Q248 184 248 176V96Q248 88 256 88H272m-6 -5l6 5l-6 5" />
+    <Assembly x={342} y={88} />
+    <path className="way strong" d="M464 88H589m-7 -6l7 6l-7 6" />
+    <At x={342} y={184}><Lens /></At>
+    <rect className="environment" x="596" y="1" width="124" height="222" rx="10" />
+    <text className="title" x="658" y="28" textAnchor="middle">Environment</text>
+    <At x={658} y={78}><Domain /></At><text className="module" x="658" y="116" textAnchor="middle">domain</text>
+    <At x={658} y={168}><Loss /></At><text className="module" x="658" y="205" textAnchor="middle">loss function</text>
+    <Symbol x={560} y={76} name="x" /><Symbol x={560} y={173} name="f" />
   </svg>
 );
 
 const Upright = () => (
-  <svg className="upright" viewBox="0 0 350 566">
-    <rect className="learner" width="350" height="346" rx="10" /><rect className="environment" y="398" width="350" height="168" rx="10" />
-    <text className="title" x="18" y="30">Learner</text><text className="title" x="18" y="428">Environment</text>
-    <Modules places={[["base", "algorithms", "such as OGD", 92, 75], ["meta", "combines their", "decisions", 258, 75], ["schedule", "sets step sizes", "and intervals", 92, 201], ["specification", "surrogate losses", "and optimism", 258, 201], ["domain", "the feasible", "decisions", 92, 465], ["loss function", "revealed in", "every round", 258, 465]]} />
-    <Brace from={28} to={322} y={298} /><text x="175" y="332">combined into <tspan className="term">Ader, Sword, AFLH …</tspan></text>
-    <path className="arrow" d="M161 354V390m-5 -6l5 6l5 -6M189 390V354m-5 6l5 -6l5 6" />
-    <Exchange x={148} y={377} word="decision" name="x" anchor="end" /><Exchange x={202} y={377} word="loss" name="f" anchor="start" />
+  <svg className="upright" viewBox="0 0 350 580">
+    <text className="title" x="0" y="17">Learner</text>
+    {parts.map(([name, part], i) => { const x = i % 2 ? 262 : 88, y = i < 2 ? 54 : 136; return <g key={name}><At x={x} y={y} k={i < 2 ? 0.74 : 0.95}>{part}</At><text className="module" x={x} y={y + 40} textAnchor="middle">{name}</text></g>; })}
+    <path className="thin" d="M16 190q0 8 8 8H167q8 0 8 8q0 -8 8 -8H326q8 0 8 -8" />
+    <rect className="algorithm" x="1" y="220" width="348" height="184" rx="10" />
+    <text className="title" x="175" y="246" textAnchor="middle">Ader, Sword, AFLH …</text>
+    <path className="way" d="M88 466V360Q88 352 80 352H36Q28 352 28 344V306Q28 298 36 298H54m-6 -5l6 5l-6 5" />
+    <Assembly x={126} y={298} />
+    <path className="way strong" d="M248 298H268Q276 298 276 306V459m-6 -7l6 7l6 -7" />
+    <At x={88} y={379}><Lens /></At>
+    <rect className="environment" x="1" y="466" width="348" height="113" rx="10" />
+    <text className="title" x="175" y="490" textAnchor="middle">Environment</text>
+    <At x={88} y={526}><Loss /></At><text className="module" x="88" y="566" textAnchor="middle">loss function</text>
+    <At x={276} y={526}><Domain /></At><text className="module" x="276" y="566" textAnchor="middle">domain</text>
+    <Symbol x={106} y={441} name="f" /><Symbol x={295} y={441} name="x" />
   </svg>
 );
 
 export default function PynolDiagram() {
   return (
     <figure>
-      <div className="diagram" role="img" aria-label="The structure of PyNOL. The learner has four modules: base, online algorithms such as OGD; meta, which combines their decisions; schedule, which sets their step sizes and intervals; and specification, for surrogate losses and optimism. Together they make up algorithms such as Ader, Sword and AFLH. The environment has a domain, the feasible decisions, and a loss function, revealed in every round. In round t the learner gives a decision and the environment returns a loss.">
+      <div className="diagram" role="img" aria-label="The structure of PyNOL. The learner has four modules: base, meta, schedule and specification. Put together they make up algorithms such as Ader, Sword and AFLH: base learners fill the schedule, meta merges them into one decision, and the specification shapes the loss that comes back. The environment has a domain, which takes the decision, and a loss function, which returns the loss.">
         <Along /><Upright />
       </div>
     </figure>
