@@ -8,6 +8,7 @@ colors and presentation were adapted for the site. The scripts in `scripts/`
 regenerate and check those paths against the source PDF.
 
 The PyNOL architecture diagram is drawn for the site (`app/components/pynol-diagram.tsx`)
-from the package's own documentation. `pynol-architecture.png`, no longer shown, is the original from the
+from the package's documentation and code. Its formulas are TeX outlines
+from MathJax (Apache-2.0), made with `tools/pynol-math.mjs`. `pynol-architecture.png`, no longer shown, is the original from the
 [PyNOL repository](https://github.com/xzptofu/PyNOL/blob/xzp/docs/_static/figures/PyNOL_structure.png);
 its MIT license is included in `PyNOL-LICENSE.txt`.

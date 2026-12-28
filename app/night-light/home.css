@@ -112,28 +112,25 @@ figure { max-width: calc(440 * var(--u)); margin: 14px 0 6px; }
 figure img { display: block; width: 100%; height: auto; border-radius: 4px; }
 figure:has(.diagram) { max-width: calc(720 * var(--u)); margin-top: 20px; }
 .diagram svg { display: block; width: 100%; height: auto; fill: var(--ink); font-size: 15px; }
-.diagram path { fill: none; }
+.diagram .glyphs { display: block; position: absolute; width: 0; height: 0; }
 .diagram .middle { text-anchor: middle; }
 .diagram .end { text-anchor: end; }
 .diagram .quiet { fill: var(--quiet); }
-.diagram .title { font-size: 17px; font-weight: 600; }
-.diagram .symbol { font-size: 17px; font-style: italic; }
-.diagram .index { font-size: 12px; font-style: italic; }
-.diagram .learner { fill: #edf1fb; }
-.diagram .environment { fill: #f3eee1; }
-.diagram .schedule { fill: var(--paper); stroke: #7d889f; stroke-dasharray: 4 3; }
-.diagram .framed { stroke: #edf1fb; stroke-width: 7; stroke-linejoin: round; paint-order: stroke; }
-.diagram .step { fill: var(--paper); stroke: #7d889f; }
-.diagram .way { stroke: #7d889f; stroke-width: 1.8; }
-.diagram .decision { stroke: #2b479a; stroke-width: 3; }
-.diagram .weight { stroke: #6a85cf; }
-.diagram .meta, .descent circle, .domain circle { fill: #2b479a; }
-.descent path { stroke: #a9bae6; stroke-width: 2; }
-.descent .steps { stroke: #2b479a; stroke-width: 1.6; }
-.domain path { fill: #d5def5; stroke: #7f97d6; stroke-width: 1.6; }
-.losses path { stroke: #2b479a; stroke-width: 2; }
-.losses .next { stroke: #7f97d6; }
-.losses .first { stroke: #b3c2e8; }
+.diagram .title { font-size: 16.5px; font-weight: 600; }
+.diagram .outline, .diagram .schedule { fill: none; stroke: #9aa3b5; stroke-width: 1.1; }
+.diagram .schedule { stroke-dasharray: 4 3; }
+.diagram .framed { stroke: var(--paper); stroke-width: 8; stroke-linejoin: round; paint-order: stroke; }
+.diagram .box { fill: #fffefb; stroke: var(--ink); stroke-width: 1.1; }
+.diagram .way { fill: none; stroke: var(--ink); stroke-width: 1.1; }
+.diagram .out, .diagram .strong { fill: none; stroke: #2b479a; }
+.diagram .strong { stroke-width: 2.4; }
+.diagram .head { fill: #2b479a; }
+.descent path, .losses path, .domain path { fill: none; stroke: #9aa3b5; stroke-width: 1.4; }
+.descent .steps, .losses path { stroke: #2b479a; }
+.descent circle, .domain circle { fill: #2b479a; }
+.losses .next { opacity: .5; }
+.losses .first { opacity: .25; }
+.domain path { stroke: var(--ink); }
 .diagram .upright { display: none; }
 @media (max-width: 700px), (min-width: 901px) and (max-width: 1240px) {
   .diagram svg { display: none; }
