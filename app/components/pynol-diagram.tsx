@@ -8,7 +8,7 @@ type Layout = {
 };
 // `end` is where the arrow to the decision stops; without room beside meta (0), it goes up instead.
 
-const wide: Layout = { name: "along", view: "0 0 720 262", top: 48, row: 44, tall: 34, base: 56, box: [110, 356], slot: 46, gap: 5, pad: 19.5, meta: 572, radius: 34, end: 652, bar: 34, line: 1, head: 1, round: 14 };
+const wide: Layout = { name: "along", view: "0 0 720 262", top: 48, row: 44, tall: 34, base: 56, box: [110, 356], slot: 46, gap: 5, pad: 19.5, meta: 572, radius: 34, end: 650, bar: 34, line: 1, head: 1, round: 14 };
 const narrow: Layout = { name: "upright", view: "0 0 333 226", top: 42, row: 36, tall: 28, base: 28, box: [50, 196], slot: 26.4, gap: 3.5, pad: 7.3, meta: 306, radius: 26, end: 0, bar: 30, line: .75, head: .72, round: 11 };
 
 const learners = [
