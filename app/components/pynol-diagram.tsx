@@ -1,30 +1,53 @@
-// PyNOL's own structure diagram (PyNOL_structure.png in its repository), redrawn: the same tree and the
-// same words. On a narrow page the columns move together and the root stands on end.
-type Column = { x: number; width: number };
-type Layout = { name: string; view: string; root: Column; parts: Column; modules: Column; brace: number; words: string[]; row: number; tall: number; low: number };
+// How PyNOL works, after structure.png in its documentation: base learners run over the stretches of time
+// that the schedule gives them, meta combines them into one decision, and the specification shapes both.
+// The stretches are the package's own cover: lengths 1, 2 and 4, each starting at a multiple of its length.
+type Layout = {
+  name: string; view: string; row: number; tall: number; top: number;
+  base: number; box: [number, number]; slot: number; gap: number; pad: number;
+  meta: number; radius: number; end: number; bar: number; line: number; head: number; round: number;
+};
 
-const learner = ["base", "meta", "schedule", "specification"], environment = ["domain", "loss function"];
-const wide: Layout = { name: "along", view: "0 0 660 290", root: { x: 0, width: 112 }, parts: { x: 176, width: 130 }, modules: { x: 368, width: 142 }, brace: 520, words: ["Ader, Sword,", "AFLH …"], row: 46, low: 34, tall: 48 };
-const narrow: Layout = { name: "upright", view: "0 0 344 274", root: { x: 0, width: 28 }, parts: { x: 43, width: 99 }, modules: { x: 158, width: 104 }, brace: 267, words: ["Ader,", "Sword,", "AFLH …"], row: 43, low: 32, tall: 42 };
+const wide: Layout = { name: "along", view: "0 0 720 262", top: 48, row: 44, tall: 34, base: 66, box: [128, 356], slot: 46, gap: 5, pad: 19.5, meta: 594, radius: 34, end: 718, bar: 34, line: 1, head: 1, round: 14 };
+const narrow: Layout = { name: "upright", view: "0 0 340 226", top: 42, row: 36, tall: 28, base: 28, box: [50, 186], slot: 25, gap: 3.5, pad: 7.3, meta: 287, radius: 24, end: 338, bar: 30, line: .75, head: .72, round: 11 };
 
-function Tree({ name, view, root, parts, modules, brace, words, row, low, tall }: Layout) {
-  const top = low / 2 + 1, rows = [...learner.map((_, i) => top + i * row), ...environment.map((_, i) => top + (i + 4) * row + 16)];
-  const centres = [(rows[0] + rows[3]) / 2, (rows[4] + rows[5]) / 2], middle = (centres[0] + centres[1]) / 2, onEnd = root.width < tall;
-  const box = (kind: string, text: string, { x, width }: Column, y: number, height: number) => (
-    <g key={text} className={kind}><rect x={x} y={y - height / 2} width={width} height={height} rx="7" /><text x={x + width / 2} y={y} dy=".33em">{text}</text></g>
-  );
-  const link = (from: Column, a: number, to: Column, b: number) => { const x = from.x + from.width, half = (x + to.x) / 2; return <path key={b} d={`M${x} ${a}C${half} ${a} ${half} ${b} ${to.x} ${b}`} />; };
+const learners = [
+  { tone: "tone-a", length: 1, weight: 3, lands: -.34 },
+  { tone: "tone-b", length: 2, weight: 7, lands: 0 },
+  { tone: "tone-c", length: 4, weight: 4.5, lands: .34 },
+];
+
+function Process({ name, view, top, row, tall, base, box: [left, width], slot, gap, pad, meta, radius, end, bar, line, head, round }: Layout) {
+  const right = left + width, centre = (y: number) => top + y * row + tall / 2, middle = centre(1);
+  const axis = centre(2) + tall / 2 + 17 * (tall / 34), floor = axis + 13 * (tall / 34), spec = floor + 26 * (tall / 34), start = left + pad;
+  const tip = (x: number, y: number) => `M${x} ${y}l${-13 * head} ${-7 * head}v${14 * head}z`;
+  const arrow = (x: number, y: number) => `M${x} ${y}l${-5.5 * head} ${10 * head}h${11 * head}z`;
   return (
     <svg className={name} viewBox={view}>
-      {centres.map((y) => link(root, middle, parts, y))}
-      {rows.map((y, i) => link(parts, centres[i < 4 ? 0 : 1], modules, y))}
-      <path d={`M${brace} ${rows[0] - low / 2}q8 0 8 8V${centres[0] - 8}q0 8 8 8q-8 0 -8 8V${rows[3] + low / 2 - 8}q0 8 -8 8`} />
-      {onEnd
-        ? <g className="large"><rect x={root.x} y={middle - 46} width={root.width} height="92" rx="7" /><text transform={`translate(${root.width / 2} ${middle}) rotate(-90)`} dy=".33em">PyNOL</text></g>
-        : box("large", "PyNOL", root, middle, tall)}
-      {["Learner", "Environment"].map((text, i) => box("large", text, parts, centres[i], tall))}
-      {[...learner, ...environment].map((text, i) => box("module", text, modules, rows[i], low))}
-      {words.map((text, i) => <text key={text} className="made" x={brace + (onEnd ? 21 : 28)} y={centres[0] + (i - (words.length - 1) / 2) * 23} dy=".33em">{text}</text>)}
+      <rect className="plan" x={left} y="1" width={width} height={floor - 1} rx={round} />
+      <text x={base / 2} y={top - 18 * (tall / 34)}>base</text>
+      <text className="heading" x={left + width / 2} y={top - 18 * (tall / 34)}>schedule</text>
+      {learners.map(({ tone, length, weight, lands }, i) => {
+        const y = centre(i), half = (right + meta - radius) / 2;
+        return (
+          <g key={tone} className={tone}>
+            <rect x="0" y={y - tall / 2} width={base} height={tall} rx="5" />
+            <path className="stream" strokeWidth={4 * line} d={`M${base} ${y}H${left - 6 - 12 * head}`} /><path d={tip(left - 5, y)} />
+            {Array.from({ length: Math.floor(8 / length) - 1 }, (_, n) => (
+              <rect key={n} x={start + ((n + 1) * length - 1) * slot} y={y - tall / 2} width={length * slot - gap} height={tall} rx="5" />
+            ))}
+            <path className="stream" strokeWidth={weight * line} d={`M${right} ${y}C${half} ${y} ${half} ${middle + lands * radius} ${meta - radius * .9} ${middle + lands * radius}`} />
+          </g>
+        );
+      })}
+      <path className="axle" d={`M${start} ${axis}H${start + 7 * slot - gap - 6}`} /><path className="axle-tip" d={`M${start + 7 * slot - gap} ${axis}l-8 -3.6v7.2z`} />
+      <text className="since" x={start} y={axis - 7 * (tall / 34)}>time</text>
+      <circle className="hub" cx={meta} cy={middle} r={radius} /><text className="inside" x={meta} y={middle} dy=".32em">meta</text>
+      <path className="outcome" strokeWidth={3.6 * line} d={`M${meta + radius} ${middle}H${end - 12 * head}`} /><path className="hub" d={tip(end, middle)} />
+      <text className="answer" x={end} y={middle - (name === "along" ? 18 : radius + 9)}>decision</text>
+      <rect className="shape" x={left} y={spec} width={meta + radius - left} height={bar} rx="6" /><text className="shape-name" x={(left + meta + radius) / 2} y={spec + bar / 2} dy=".32em">specification</text>
+      {[[left + width / 2, floor + 3], [meta, middle + radius + 4]].map(([x, y]) => (
+        <g key={x} className="shapes"><path className="stream" strokeWidth={1.8 * line} d={`M${x} ${spec}V${y + 9 * head}`} /><path d={arrow(x, y)} /></g>
+      ))}
     </svg>
   );
 }
@@ -32,8 +55,8 @@ function Tree({ name, view, root, parts, modules, brace, words, row, low, tall }
 export default function PynolDiagram() {
   return (
     <figure>
-      <div className="diagram" role="img" aria-label="The structure of PyNOL. It has a learner and an environment. The learner is made of base, meta, schedule and specification, which together make up algorithms such as Ader, Sword and AFLH. The environment is made of a domain and a loss function.">
-        <Tree {...wide} /><Tree {...narrow} />
+      <div className="diagram" role="img" aria-label="How PyNOL works. Several base learners run side by side. The schedule sets the stretches of time each of them works on, some short and some long. Meta combines what they propose, by weight, into one decision. The specification shapes both the base learners and meta.">
+        <Process {...wide} /><Process {...narrow} />
       </div>
     </figure>
   );

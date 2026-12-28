@@ -7,7 +7,7 @@ The curves and uncertainty bands were extracted from the PDF's vector paths;
 colors and presentation were adapted for the site. The scripts in `scripts/`
 regenerate and check those paths against the source PDF.
 
-The PyNOL architecture diagram is redrawn for the site (`app/components/pynol-diagram.tsx`)
-after `pynol-architecture.png`, no longer shown, the original from the
-[PyNOL repository](https://github.com/xzptofu/PyNOL/blob/xzp/docs/_static/figures/PyNOL_structure.png);
-its MIT license is included in `PyNOL-LICENSE.txt`.
+The PyNOL diagram is drawn for the site (`app/components/pynol-diagram.tsx`) after
+[`structure.png`](https://github.com/xzptofu/PyNOL/blob/main/docs/_static/figures/structure.png)
+in the PyNOL documentation. `pynol-architecture.png`, no longer shown, is the module overview from
+the same place; the project's MIT license is included in `PyNOL-LICENSE.txt`.
