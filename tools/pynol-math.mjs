@@ -14,8 +14,8 @@ RegisterHTMLHandler(adaptor);
 const page = mathjax.document("", { InputJax: new TeX(), OutputJax: new SVG({ fontCache: "local" }) });
 
 const formulas = {
-  slow: "\\eta_1", good: "\\eta_2", fast: "\\eta_N",
-  first: "\\mathbf{x}_{t,1}", second: "\\mathbf{x}_{t,2}", last: "\\mathbf{x}_{t,N}",
+  slow: "\\eta_1", good: "\\eta_i", fast: "\\eta_N",
+  first: "\\mathbf{x}_{t,1}", second: "\\mathbf{x}_{t,i}", last: "\\mathbf{x}_{t,N}",
   average: "\\sum_i p_{t,i}\\,\\mathbf{x}_{t,i}", decision: "\\mathbf{x}_t", loss: "f_t", domain: "\\mathcal{X}",
 };
 const glyphs = {}, layout = {};

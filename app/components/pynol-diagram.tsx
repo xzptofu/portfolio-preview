@@ -3,6 +3,7 @@ import math from "./pynol-math.json";
 
 // How PyNOL works, drawn the way online-learning papers draw: the schedule runs base learners that differ
 // in step size, meta averages their decisions by weight, and the specification shapes the loss for both.
+// Whatever is a decision is blue, whatever is a loss is warm.
 const At = ({ x, y, children }: { x: number; y: number; children: ReactNode }) => <g transform={`translate(${x} ${y})`}>{children}</g>;
 const Tex = ({ of, x, y, size = 17, start }: { of: keyof typeof math.layout; x: number; y: number; size?: number; start?: boolean }) => {
   const { width, marks } = math.layout[of], k = size / 1000;
@@ -24,62 +25,59 @@ const Descent = ({ steps }: { steps: readonly number[] }) => (
 );
 const Domain = () => <g className="domain"><path d="M-26 5L-18 -16L9 -19L27 -3L17 17L-12 19Z" /><circle cx="3" r="3" /></g>;
 const Losses = () => <g className="losses"><path className="first" d="M-36 -13C-30 17 -15 17 -9 -13" /><path className="next" d="M-20 -16C-12 23 6 23 14 -16" /><path d="M0 -19C9 26 26 26 35 -19" /></g>;
-const Dots = ({ x, y, across }: { x: number; y: number; across?: boolean }) => <g className="dots">{[-6, 0, 6].map((d) => <circle key={d} cx={across ? x + d : x} cy={across ? y : y + d} r="1.3" />)}</g>;
+const Dots = ({ x, y, across }: { x: number; y: number; across?: boolean }) => <g className="dots">{[-5.5, 0, 5.5].map((d) => <circle key={d} cx={across ? x + d : x} cy={across ? y : y + d} r="1.3" />)}</g>;
 const Specification = ({ x, y }: { x: number; y: number }) => <At x={x} y={y}><rect className="box" x="-54" y="-14" width="108" height="28" rx="3" /><text className="middle" y="5">specification</text></At>;
-const Meta = ({ x, y }: { x: number; y: number }) => <At x={x} y={y}><rect className="box" x="-64" y="-31" width="128" height="62" rx="3" /><text className="middle" y="-11">meta</text><Tex of="average" x={0} y={14} size={18} /></At>;
+const Meta = ({ x, y }: { x: number; y: number }) => <At x={x} y={y}><rect className="box" x="-64" y="-31" width="128" height="62" rx="3" /><text className="middle" y="-10">meta</text><Tex of="average" x={0} y={15} size={18} /></At>;
 
 const Along = () => {
-  const rows = [81, 128, 201], middle = 141;
+  const rows = [77, 132, 187], middle = rows[1];
   return (
-    <svg viewBox="0 0 720 290">
-      <rect className="outline" x=".6" y=".6" width="508" height="288.8" rx="4" /><rect className="outline" x="585.4" y=".6" width="134" height="288.8" rx="4" />
-      <text className="title" x="16" y="27">Learner</text><text className="quiet end" x="493" y="27">Ader, Sword, AFLH …</text>
-      <rect className="schedule" x="52" y="50" width="176" height="180" rx="4" /><text className="middle framed" x="140" y="55">schedule</text>
+    <svg viewBox="0 0 720 264">
+      <rect className="outline" x=".6" y=".6" width="490" height="262.8" rx="4" /><rect className="outline" x="589.4" y=".6" width="130" height="262.8" rx="4" />
+      <text className="title" x="16" y="27">Learner</text><text className="quiet end" x="475" y="27">Ader, Sword, AFLH …</text>
+      <path className="way" d={`M589 234H34Q26 234 26 226V${middle + 8}Q26 ${middle} 34 ${middle}H44M398 234V172`} /><path className="tip" d={`M52 ${middle}l-10 -4.5v9zM398 164l-4.5 10h9z`} />
+      <rect className="schedule" x="52" y="48" width="170" height="166" rx="4" /><text className="middle framed" x="137" y="53">schedule</text>
       {rows.map((y, i) => (
         <g key={y}>
-          <path className="out" style={{ strokeWidth: learners[i].weight }} d={`M214 ${y}C292 ${y} 272 ${middle} 344 ${middle}`} />
-          <rect className="box" x="66" y={y - 20} width="148" height="40" rx="3" />
-          <text x="78" y={y + 5}>base</text><Tex of={learners[i].size} x={125} y={y + 5} /><At x={175} y={y}><Descent steps={learners[i].steps} /></At>
-          <Tex of={learners[i].out} x={252} y={i === 2 ? y + 19 : y - 11} size={15} />
+          <text className="end" x="101" y={y + 5}>base</text><Tex of={learners[i].size} x={107} y={y + 5} start /><At x={176} y={y - 1}><Descent steps={learners[i].steps} /></At>
+          <path className="out" style={{ strokeWidth: learners[i].weight }} d={`M222 ${y}C290 ${y} 268 ${middle} 334 ${middle}`} />
+          <Tex of={learners[i].out} x={250} y={i === 2 ? y + 21 : y - 10} size={16} />
         </g>
       ))}
-      <Dots x={140} y={164.5} />
-      <Meta x={408} y={middle} />
-      <path className="strong" d={`M472 ${middle}H576`} /><path className="head" d={`M583 ${middle}l-10 -5v10z`} />
-      <path className="way" d={`M585 260H34Q26 260 26 252V${middle + 6}Q26 ${middle - 2} 34 ${middle - 2}H46M408 260V181`} /><path className="tip" d={`M52 ${middle - 2}l-9 -4v8zM408 173l-4 9h8z`} />
-      <Specification x={408} y={260} />
-      <Tex of="decision" x={546} y={middle - 11} /><Tex of="loss" x={546} y={249} />
-      <text className="title middle" x="652" y="27">Environment</text>
-      <At x={652} y={100}><Domain /></At><text x="607" y="147">domain</text><Tex of="domain" x={664} y={147} start />
-      <At x={652} y={200}><Losses /></At><text className="middle" x="652" y="244">loss function</text>
+      <Dots x={95} y={104.5} /><Dots x={95} y={159.5} />
+      <Meta x={398} y={middle} /><Specification x={398} y={234} />
+      <path className="strong" d={`M462 ${middle}H580`} /><path className="head" d={`M588 ${middle}l-11 -5.5v11z`} />
+      <text className="end" x="558" y={middle - 11}>decision</text><Tex of="decision" x={563} y={middle - 11} start />
+      <text className="end" x="548" y="223">loss</text><Tex of="loss" x={553} y={223} start />
+      <text className="title middle" x="654" y="27">Environment</text>
+      <At x={654} y={110}><Domain /></At><text x="609" y="151">domain</text><Tex of="domain" x={666} y={151} start />
+      <At x={654} y={202}><Losses /></At><text className="middle" x="654" y="242">loss function</text>
     </svg>
   );
 };
 
 const Upright = () => {
-  const columns = [80, 163, 279], middle = 187;
+  const columns = [86, 186, 286], middle = columns[1];
   return (
-    <svg className="upright" viewBox="0 0 350 528">
-      <rect className="outline" x=".6" y=".6" width="348.8" height="344" rx="4" /><rect className="outline" x=".6" y="400" width="348.8" height="127" rx="4" />
+    <svg className="upright" viewBox="0 0 350 502">
+      <rect className="outline" x=".6" y=".6" width="348.8" height="332" rx="4" /><rect className="outline" x=".6" y="389" width="348.8" height="112.4" rx="4" />
       <text className="title" x="14" y="27">Learner</text><text className="quiet end" x="336" y="27">Ader, Sword, AFLH …</text>
-      <rect className="schedule" x="32" y="50" width="304" height="106" rx="4" /><text className="middle framed" x="184" y="55">schedule</text>
+      <path className="way" d="M88 389V206Q88 198 80 198H24Q16 198 16 190V109Q16 101 24 101H28M88 237H114" /><path className="tip" d="M36 101l-10 -4.5v9zM122 237l-10 -4.5v9z" />
+      <rect className="schedule" x="36" y="50" width="300" height="98" rx="4" /><text className="middle framed" x={middle} y="55">schedule</text>
       {columns.map((x, i) => (
         <g key={x}>
-          <path className="out" style={{ strokeWidth: learners[i].weight }} d={`M${x} 146C${x} 196 ${middle} 180 ${middle} 214`} />
-          <rect className="box" x={x - 38} y="68" width="76" height="78" rx="3" />
-          <text x={x - 27} y="90">base</text><Tex of={learners[i].size} x={x + 17} y={90} /><At x={x} y={120}><Descent steps={learners[i].steps} /></At>
-          <Tex of={learners[i].out} x={i === 2 ? x + 19 : x - 20} y={171} size={15} />
+          <text className="end" x={x + 5} y="82">base</text><Tex of={learners[i].size} x={x + 11} y={82} start /><At x={x} y={114}><Descent steps={learners[i].steps} /></At>
+          <path className="out" style={{ strokeWidth: learners[i].weight }} d={`M${x} 148C${x} 192 ${middle} 172 ${middle} 206`} />
+          <Tex of={learners[i].out} x={i === 2 ? x + 21 : x - 20} y={171} size={16} />
         </g>
       ))}
-      <Dots x={221} y={107} across />
-      <Meta x={middle} y={245} />
-      <path className="strong" d={`M${middle} 276V391`} /><path className="head" d={`M${middle} 398l-5 -10h10z`} />
-      <path className="way" d="M66 400V206Q66 198 58 198H24Q16 198 16 190V111Q16 103 24 103H26M66 245H115" /><path className="tip" d="M32 103l-9 -4v8zM123 245l-9 -4v8z" />
-      <Specification x={66} y={310} />
-      <Tex of="loss" x={82} y={377} /><Tex of="decision" x={204} y={377} />
-      <text className="title middle" x="175" y="426">Environment</text>
-      <At x={88} y={468}><Losses /></At><text className="middle" x="88" y="511">loss function</text>
-      <At x={262} y={468}><Domain /></At><text x="224" y="511">domain</text><Tex of="domain" x={281} y={511} start />
+      <Dots x={136} y={106} across /><Dots x={236} y={106} across />
+      <Meta x={middle} y={237} /><Specification x={88} y={301} />
+      <path className="strong" d={`M${middle} 268V380`} /><path className="head" d={`M${middle} 388l-5.5 -11h11z`} />
+      <text x="99" y="366">loss</text><Tex of="loss" x={129} y={366} start /><text x="198" y="366">decision</text><Tex of="decision" x={255} y={366} start />
+      <text className="title middle" x="175" y="414">Environment</text>
+      <At x={88} y={450}><Losses /></At><text className="middle" x="88" y="489">loss function</text>
+      <At x={262} y={450}><Domain /></At><text x="224" y="489">domain</text><Tex of="domain" x={281} y={489} start />
     </svg>
   );
 };
