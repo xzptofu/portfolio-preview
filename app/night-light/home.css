@@ -126,7 +126,7 @@ figure:has(.diagram) { max-width: calc(720 * var(--u)); margin-top: 22px; }
 .diagram .hub { fill: #2b479a; }
 .diagram .inside { fill: #fff; font-weight: 600; }
 .diagram .outcome { fill: none; stroke: #2b479a; }
-.diagram .answer { text-anchor: end; }
+.diagram .answer { text-anchor: start; }
 .diagram .shape { fill: #f8e8d3; stroke: #dba56b; stroke-width: 1.2; }
 .diagram .shape-name { fill: #7a4310; }
 .diagram .shapes { color: #dba56b; }

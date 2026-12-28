@@ -6,9 +6,10 @@ type Layout = {
   base: number; box: [number, number]; slot: number; gap: number; pad: number;
   meta: number; radius: number; end: number; bar: number; line: number; head: number; round: number;
 };
+// `end` is where the arrow to the decision stops; without room beside meta (0), it goes up instead.
 
-const wide: Layout = { name: "along", view: "0 0 720 262", top: 48, row: 44, tall: 34, base: 66, box: [128, 356], slot: 46, gap: 5, pad: 19.5, meta: 594, radius: 34, end: 718, bar: 34, line: 1, head: 1, round: 14 };
-const narrow: Layout = { name: "upright", view: "0 0 340 226", top: 42, row: 36, tall: 28, base: 28, box: [50, 186], slot: 25, gap: 3.5, pad: 7.3, meta: 287, radius: 24, end: 338, bar: 30, line: .75, head: .72, round: 11 };
+const wide: Layout = { name: "along", view: "0 0 720 262", top: 48, row: 44, tall: 34, base: 56, box: [110, 356], slot: 46, gap: 5, pad: 19.5, meta: 572, radius: 34, end: 652, bar: 34, line: 1, head: 1, round: 14 };
+const narrow: Layout = { name: "upright", view: "0 0 333 226", top: 42, row: 36, tall: 28, base: 28, box: [50, 196], slot: 26.4, gap: 3.5, pad: 7.3, meta: 306, radius: 26, end: 0, bar: 30, line: .75, head: .72, round: 11 };
 
 const learners = [
   { tone: "tone-a", length: 1, weight: 3, lands: -.34 },
@@ -42,8 +43,9 @@ function Process({ name, view, top, row, tall, base, box: [left, width], slot, g
       <path className="axle" d={`M${start} ${axis}H${start + 7 * slot - gap - 6}`} /><path className="axle-tip" d={`M${start + 7 * slot - gap} ${axis}l-8 -3.6v7.2z`} />
       <text className="since" x={start} y={axis - 7 * (tall / 34)}>time</text>
       <circle className="hub" cx={meta} cy={middle} r={radius} /><text className="inside" x={meta} y={middle} dy=".32em">meta</text>
-      <path className="outcome" strokeWidth={3.6 * line} d={`M${meta + radius} ${middle}H${end - 12 * head}`} /><path className="hub" d={tip(end, middle)} />
-      <text className="answer" x={end} y={middle - (name === "along" ? 18 : radius + 9)}>decision</text>
+      {end
+        ? <><path className="outcome" strokeWidth={3.6 * line} d={`M${meta + radius} ${middle}H${end - 12 * head}`} /><path className="hub" d={tip(end, middle)} /><text className="answer" x={end + 7} y={middle} dy=".32em">decision</text></>
+        : <><path className="outcome" strokeWidth={3.6 * line} d={`M${meta} ${middle - radius}V${top}`} /><path className="hub" d={arrow(meta, top - 6)} /><text x={meta} y={top - 18 * (tall / 34)}>decision</text></>}
       <rect className="shape" x={left} y={spec} width={meta + radius - left} height={bar} rx="6" /><text className="shape-name" x={(left + meta + radius) / 2} y={spec + bar / 2} dy=".32em">specification</text>
       {[[left + width / 2, floor + 3], [meta, middle + radius + 4]].map(([x, y]) => (
         <g key={x} className="shapes"><path className="stream" strokeWidth={1.8 * line} d={`M${x} ${spec}V${y + 9 * head}`} /><path d={arrow(x, y)} /></g>
