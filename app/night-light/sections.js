@@ -25,17 +25,17 @@ export function createSections() {
   const root = document.documentElement, { body } = document, all = (q, from = document) => [...from.querySelectorAll(q)];
   const narrow = matchMedia("(max-width: 900px), (max-aspect-ratio: 1/1)"), calm = matchMedia("(prefers-reduced-motion: reduce)");
   const main = document.querySelector("main"), reading = document.querySelector(".reading"), world = document.getElementById("world"), view = document.querySelector(".view"), card = document.querySelector(".card");
+  let moving = 0, travelling = false; // until when the text comes or goes, and whether a jump is under way
   const site = {
     places, chosen: -1, beckon: -1, aside: false, // whether the card is out of the way
     narrow: () => narrow.matches,
     size: [innerWidth || 1440, innerHeight || 900], // of the scene, which ignores a phone's folding address bar; never zero
     card: null, // where the card lies; on narrow screens the text comes in sheets instead
-    free: { x0: 0, x1: 1, y0: 0, y1: 1 }, // the part of the window the text leaves open
     shown: 1, // how much of the scene's height the sheets leave visible
     foot: 0, // the share of the scene's height behind a phone's navigation
-    drop: 0, // how far down the window the open part still is, as it scrolls in between two sheets
     pan: null, // where a finger has pulled the whole view to
-    stars: [], lanterns: [], lit: {}, pointed: null, changed() {}, signal() {}, arrived() {}, toWorld: null,
+    scrolling: false, missing: -1, // on a phone: whether the page is moving, and a picture that is in view but not drawn yet
+    stars: [], lanterns: [], lit: {}, pointed: null, changed() {}, signal() {}, arrived() {}, cut() {}, keep() {}, moved() {}, toWorld: null,
   };
   const labels = document.getElementById("labels");
   const label = (tag, text, kind) => { const el = document.createElement(tag); el.textContent = text; el.className = kind; labels.append(el); return el; };
@@ -50,6 +50,18 @@ export function createSections() {
     place.link.addEventListener("pointerenter", call); place.link.addEventListener("focus", call);
     place.link.addEventListener("pointerleave", rest); place.link.addEventListener("blur", rest);
   }
+  // On a phone the page has a window onto every island, and each window holds a picture of
+  // its own that scrolls like any other. The living scene lies over the one in view. It
+  // moves on only when the page is at rest, so nothing flies past or has to keep up with a finger.
+  const OVER = 20; // how far a picture reaches under the rounded sheets above and below it
+  const sky = world.parentNode, pictures = document.createElement("div");
+  pictures.id = "pictures"; pictures.setAttribute("aria-hidden", "true"); sky.before(pictures);
+  for (const place of places) { place.picture = document.createElement("canvas"); place.ready = false; pictures.append(place.picture); }
+  const flowing = site.flowing = () => narrow.matches && !site.aside;
+  const inView = ({ at, open }) => Math.min(innerHeight, at + open - scrollY) - Math.max(0, at - scrollY);
+  const arriving = site.arriving = () => performance.now() < moving;
+  site.missingNext = () => { const from = route.indexOf(site.chosen); return route.map((_, i) => route[(from + 1 + i) % route.length]).find((i) => !places[i].ready) ?? -1; };
+
   const route = all(".part").map((part) => places.findIndex((place) => place.part === part)); // in reading order
   function mark(i) { places.forEach((place, j) => place.el.classList.toggle("hot", i === j)); }
 
@@ -72,17 +84,63 @@ export function createSections() {
   // Where the scene shows beside the text: left of the card, or above it on narrow screens.
   function measure() {
     if (!world.clientWidth || !world.clientHeight) return; // the window is folded away: keep what was known
-    const [w, h] = site.size = [world.clientWidth, world.clientHeight], place = places[site.chosen];
+    const [w, h] = site.size = [world.clientWidth, world.clientHeight];
     site.card = narrow.matches ? null : card.getBoundingClientRect();
     site.foot = narrow.matches ? (h - innerHeight + document.querySelector("header").offsetHeight) / h : 0;
-    if (!place) site.free = { x0: 0, x1: 1, y0: 0, y1: 1 };
-    else if (narrow.matches) site.free = { x0: 0, x1: 1, y0: 0, y1: place.text.offsetTop / h };
-    else site.free = { x0: 0, x1: site.card.left / w, y0: 50 / h, y1: 1 };
+    const start = reading.getBoundingClientRect().top;
+    if (narrow.matches) for (const place of places) {
+      const at = place.part.getBoundingClientRect().top - start - OVER, open = place.text.offsetTop + 2 * OVER, { style } = place.picture;
+      if (open !== place.open || w !== place.across) place.ready = false;
+      Object.assign(place, { at, open, across: w });
+      style.top = `${at}px`; style.height = `${open}px`;
+      if (site.painted) { // no living scene: the painting itself, moved to the island
+        const tall = h * .9, wide = tall * 1672 / 941;
+        style.background = ["front", "back"].map((name) => `url(${site.painted}${name}.webp) ${Math.min(0, Math.max(w - wide, w / 2 - place.look[0] * wide))}px ${Math.min(0, open / 2 - place.look[1] * tall)}px/auto ${tall}px`).join();
+      }
+    }
+  }
+  site.room = (place) => { // the part of the scene that a place has to itself
+    const [w, h] = site.size;
+    if (!place) return { x0: 0, x1: 1, y0: 0, y1: 1 };
+    if (narrow.matches) return { x0: 0, x1: 1, y0: OVER / h, y1: (place.open - OVER) / h };
+    return { x0: 0, x1: site.card.left / w, y0: 50 / h, y1: 1 };
+  };
+  // Lays the scene over the picture of the chosen place, or over the window. `hold` keeps
+  // what it shows where it was on the screen.
+  function anchor(hold) {
+    const from = world.getBoundingClientRect().top, place = flowing() ? places[site.chosen] : null;
+    body.classList.toggle("flow", !!place);
+    sky.style.top = labels.style.top = place ? `${place.at}px` : "";
+    sky.style.setProperty("--open", place && !arriving() ? `${place.open}px` : "100%");
+    if (hold) site.moved(world.getBoundingClientRect().top - from);
+  }
+  // The page is at rest: the scene goes to the first window that shows well, or to the one that shows most.
+  function stay(soft = true) {
+    site.scrolling = false;
+    if (!flowing() || travelling) return;
+    const seen = places.map(inView), best = route.find((i) => seen[i] > places[i].open * .6) ?? seen.indexOf(Math.max(...seen)), first = site.chosen < 0;
+    if (first) { choose(best); anchor(true); look(); site.changed(); }
+    else if (best !== site.chosen && seen[best] > 2 * OVER) {
+      if (seen[site.chosen] > 0) site.keep(site.chosen);
+      choose(best); anchor(); look(); site.cut();
+      if (soft && !calm.matches) for (const el of [sky, labels]) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 800, easing: "ease-out" });
+    } else anchor();
+    look();
+  }
+  function look() { // what there is to draw
+    if (!narrow.matches || site.aside || arriving() || site.chosen < 0) { site.shown = 1; site.missing = -1; return; }
+    site.shown = inView(places[site.chosen]) > 0 ? Math.min(1, places[site.chosen].open / site.size[1]) : 0;
+    site.missing = places.findIndex((place, i) => i !== site.chosen && !place.ready && inView(place) > 0);
+  }
+  let marked = -1;
+  function follow(i) { // the navigation names what is being read
+    if (i === marked) return;
+    places[marked]?.link.removeAttribute("aria-current");
+    places[i]?.link.setAttribute("aria-current", "true");
+    marked = i;
   }
   function choose(i) {
     if (i === site.chosen) return false;
-    places[site.chosen]?.link.removeAttribute("aria-current");
-    places[i]?.link.setAttribute("aria-current", "true");
     site.chosen = i; site.beckon = -1; site.pointed = null; mark(-1);
     measure();
     return true;
@@ -90,7 +148,7 @@ export function createSections() {
 
   // A first visit opens on the whole scene, then the card comes in by itself, or at once
   // when the visitor scrolls. Afterwards it can be put aside to look at all the islands.
-  let moving = 0, arrival = 0;
+  let arrival = 0;
   function show(away, byHand = false) {
     clearTimeout(arrival);
     if (away === site.aside) return;
@@ -98,7 +156,8 @@ export function createSections() {
     body.classList.toggle("wide", away); body.classList.toggle("opening", away && !byHand);
     reading.inert = away && byHand;
     view.textContent = away ? "Back to the page" : "See all the islands";
-    setTimeout(read, 1650); read();
+    if (away && narrow.matches) { choose(-1); anchor(true); look(); site.changed(); }
+    setTimeout(() => { read(); stay(); }, 1650); read(); stay();
   }
   view.addEventListener("click", () => show(!site.aside, true));
   const opening = () => body.classList.contains("opening");
@@ -124,10 +183,9 @@ export function createSections() {
 
   // The section crossing a line across the window is the one being read. At the very top
   // that line starts higher, because the page opens with two sections in view.
-  let travelling = false, height = 0, steadyUntil = performance.now() + 1500;
+  let height = 0, steadyUntil = performance.now() + 1500;
   function read() {
-    const h = innerHeight, y = (el) => el.getBoundingClientRect().top;
-    const lift = y(reading) - (reading.offsetTop - scrollY), top = (el) => y(el) - lift; // where things will be once the text has come in
+    const h = innerHeight, top = (el) => el.getBoundingClientRect().top;
     const line = narrow.matches ? Math.min(h * .8, h * .4 + scrollY * 1.5) : Math.min(h * .36, 120 + scrollY * 1.5);
     const moved = scrollY - height;
     if (Math.abs(moved) > 6) {
@@ -138,40 +196,47 @@ export function createSections() {
     if (travelling) return;
     // Items can be only a few lines long, so theirs is just below where a jump stops (14 or 64 px).
     const itemLine = Math.min(line, narrow.matches ? 90 : 140);
-    let changed = choose(site.aside ? -1 : route.findLast((i) => top(narrow.matches ? places[i].part : places[i].text) <= line) ?? route[0]);
+    const now = site.aside ? -1 : route.findLast((i) => (narrow.matches ? places[i].at - scrollY : top(places[i].text)) <= line) ?? route[0];
+    follow(now);
+    let changed = !flowing() && choose(now);
     for (const kind of ["stars", "lanterns"]) {
       const beacon = site[kind].findLast(({ item }) => top(item) <= itemLine) || site[kind][0];
       if (beacon !== site.lit[kind]) { site.lit[kind] = beacon; changed = true; }
     }
-    // Between two sheets the scene is open. It is drawn a little further than that, ahead of the scroll.
-    const open = places.filter(({ part, text }) => top(part) < h * 1.3 && top(text) > h * -.3).map(({ text }) => top(text) / h + .3);
-    const end = main.getBoundingClientRect().bottom - h < 300 || places[0].text.offsetWidth < root.clientWidth; // under the last sheet, or beside one on a tablet
-    site.shown = site.aside || performance.now() < moving || !narrow.matches || end ? 1 : Math.min(1, Math.max(0, ...open));
-    site.drop = narrow.matches && !calm.matches && site.chosen >= 0 ? Math.max(0, Math.min(1, top(places[site.chosen].part) / h)) : 0;
+    look();
     if (changed) site.changed();
   }
-  addEventListener("scroll", read, { passive: true });
+  let quiet = 0;
+  addEventListener("scroll", () => {
+    site.scrolling = flowing();
+    clearTimeout(quiet); quiet = setTimeout(stay, 140);
+    read();
+  }, { passive: true });
 
   // A neighbour is scrolled to. For anything further the text fades out and in again
   // while the camera flies straight there, rather than past every island on the way.
+  // On a phone everything fades, picture and all.
   function go(hash) {
     const el = hash.length > 1 ? document.getElementById(hash.slice(1)) : body, hidden = site.aside;
     if (!el) return;
+    const down = (it) => it === body ? 0 : it.getBoundingClientRect().top - reading.getBoundingClientRect().top - (parseFloat(getComputedStyle(it).scrollMarginTop) || 0); // on a phone, however far the text has risen
     const arrive = (behavior) => {
-      if (el === body) scrollTo({ top: 0, behavior }); else el.scrollIntoView({ behavior });
+      if (el === body) scrollTo({ top: 0, behavior }); else if (narrow.matches) scrollTo({ top: down(el), behavior }); else el.scrollIntoView({ behavior });
       const heading = el.querySelector("h1, h2, h3");
       heading.tabIndex = -1; heading.focus({ preventScroll: true });
     };
     try { history.pushState(null, "", hash.length > 1 ? hash : location.pathname + location.search); } catch { /* the page may not own its address */ }
     const distance = el === body ? scrollY : Math.abs(el.getBoundingClientRect().top);
     steadyUntil = performance.now() + 1200;
-    if (hidden) { show(false); arrive("instant"); height = scrollY; return read(); }
+    if (hidden) { if (narrow.matches) scrollTo({ top: down(el), behavior: "instant" }); show(false); arrive("instant"); height = scrollY; return read(); }
     if (calm.matches) return arrive("instant");
-    if (distance < innerHeight * 1.3) return arrive("smooth");
+    if (distance < (narrow.matches ? 60 : innerHeight * 1.3)) return arrive("smooth");
     travelling = true;
-    main.classList.add("leaving");
-    if (choose(places.findIndex((place) => place.part.contains(el)))) site.changed();
-    setTimeout(() => { arrive("instant"); main.classList.remove("leaving"); travelling = false; read(); }, 260);
+    const phone = narrow.matches, all = phone ? [main, sky, labels, pictures] : [main], next = places.findIndex((place) => place.part.contains(el));
+    for (const el of all) el.classList.add("leaving");
+    follow(next);
+    if (!phone && choose(next)) site.changed();
+    setTimeout(() => { arrive("instant"); travelling = false; read(); if (phone) stay(false); for (const el of all) el.classList.remove("leaving"); }, phone ? 340 : 260);
   }
   document.addEventListener("click", (e) => {
     const link = e.target.closest?.('a[href^="#"]');
@@ -185,11 +250,13 @@ export function createSections() {
   };
   addEventListener("hashchange", old); addEventListener("popstate", () => show(false));
   const size = () => { for (const { el } of [...site.stars, ...site.lanterns, ...places]) el.inset = el.offsetWidth / 2 + (el.className === "mark" ? 8 : -14); }; // a name on an island has a soft edge
-  const settle = () => { measure(); size(); read(); };
+  const settle = () => { measure(); size(); if (flowing()) stay(); else anchor(); read(); };
   addEventListener("resize", settle); document.fonts?.ready.then(settle);
+  if (window.ResizeObserver) new ResizeObserver(() => { if (narrow.matches) { measure(); anchor(); } }).observe(reading); // an abstract was opened, say
   for (const link of all("#contact li a")) link.addEventListener("pointerenter", () => site.signal());
 
-  const locate = (e) => site.toWorld([e.clientX / site.size[0], e.clientY / site.size[1]]);
+  site.at = (e) => [e.clientX / site.size[0], (e.clientY - world.getBoundingClientRect().top) / site.size[1]]; // on the scene, in shares of its size
+  const locate = (e) => site.toWorld(site.at(e));
   function beaconUnder(e) {
     const id = places[site.chosen]?.id, list = id === "projects" ? site.lanterns : id === "research" ? site.stars : [];
     const [x, y] = locate(e);
@@ -210,6 +277,8 @@ export function createSections() {
   const onScene = ({ target: el, clientX, clientY }) => (el === body || el === root || el === world || el.classList?.contains("sky")) && !onCard(clientX, clientY);
   addEventListener("click", (e) => {
     if (!onScene(e) || !site.toWorld || !body.classList.contains("landed")) return;
+    const window = flowing() ? places.find(({ at, open }) => e.clientY + scrollY > at && e.clientY + scrollY < at + open) : null;
+    if (window && window !== places[site.chosen]) return go(`#${window.id}`);
     const beacon = beaconUnder(e), i = under(e);
     if (beacon) go(`#${beacon.item.id}`); else if (i >= 0 && i !== site.chosen) go(`#${places[i].id}`); else show(!site.aside, true);
   });
@@ -234,6 +303,6 @@ export function createSections() {
     site.arrived = () => { if (opening()) { clearTimeout(arrival); arrival = setTimeout(() => show(false), 600); } };
   }
   root.classList.add("js");
-  settle();
+  site.settle = settle; settle();
   return site;
 }
