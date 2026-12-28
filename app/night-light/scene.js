@@ -560,10 +560,15 @@ async function start(signal) {
   }
   // While someone reads, the scene keeps still company: half the frames once the camera
   // has arrived, and none at all when the text covers it.
-  let resting = false, awakeUntil = 0, seen = -1;
+  let resting = false, awakeUntil = 0, seen = -1, began = 0;
   function frame(now) {
     if (signal.aborted) return;
     if (!window.nightLight.paused) requestAnimationFrame(frame);
+    began ||= now;
+    if (clock < LAND && now - began > 6000) { // a very slow machine: the opening has lasted long enough
+      waken(); head[0] = PLAZA[0]; head[1] = PLAZA[1];
+      if (SITE.flowing() && !SITE.arriving()) SITE.cut();
+    }
     if (SITE.chosen !== seen) { seen = SITE.chosen; awakeUntil = now + 5000; }
     const rest = seen >= 0 && now > awakeUntil && clock - pointerAt > 3;
     if (rest !== resting) { resting = rest; gaps = []; settleUntil = now + 300; }
