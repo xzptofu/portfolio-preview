@@ -344,7 +344,7 @@ async function start(signal) {
     cam.z += (zoom - cam.z) * k;
     view = viewSize(cam.z);
     // The picture must fill what shows; under the text the camera may look past its edge.
-    const span = [[-.065, 1.065 + (1 - free.x1) * view[0]], [SITE.narrow() ? -2 : -.32, 1.01 + (1 - free.y1 + (place ? 0 : SITE.foot)) * view[1]]], room = view.map((v, i) => [span[i][0] + v / 2, span[i][1] - v / 2]);
+    const span = [[-.065, 1.065 + (1 - free.x1) * view[0]], [SITE.narrow() ? -2 : -.32, 1.01 + (1 - free.y1) * view[1]]], room = view.map((v, i) => [span[i][0] + v / 2, span[i][1] - v / 2]);
     let want = [.5 + Math.max(-1, Math.min(1, (head[0] - .5) / .34)) * Math.max(0, Math.min(landed && SITE.narrow() ? .06 : 1, room[0][1] - .5)), 1];
     if (place) want = [look[0] - ((free.x0 + free.x1) / 2 - .5) * view[0], look[1] - ((free.y0 + free.y1) / 2 + SITE.drop - .5) * view[1]];
     else if (clock < LAND + 1 && SITE.size[0] < SITE.size[1]) want[0] = PLAZA[0];
