@@ -110,19 +110,30 @@ button + span { margin-left: 14px; color: var(--quiet); font-size: calc(16 * var
 .whole { white-space: nowrap; }
 figure { max-width: calc(440 * var(--u)); margin: 14px 0 6px; }
 figure img { display: block; width: 100%; height: auto; border-radius: 4px; }
-figure:has(.diagram) { max-width: calc(660 * var(--u)); margin-top: 22px; }
+figure:has(.diagram) { max-width: calc(720 * var(--u)); margin-top: 22px; }
 .diagram svg { display: block; width: 100%; height: auto; font-size: 17px; text-anchor: middle; }
-.diagram path { fill: none; stroke: #7d889f; stroke-width: 1.5; }
-.diagram text { fill: #fff; font-weight: 500; }
-.diagram .large { fill: #2b479a; font-size: 18px; }
-.diagram .module rect { fill: #f8e8d3; stroke: #dba56b; stroke-width: 1.2; }
-.diagram .module text { fill: #7a4310; }
-.diagram .made { fill: var(--ink); font-weight: 400; text-anchor: start; }
+.diagram text { fill: var(--ink); font-weight: 500; }
+.diagram .plan { fill: #fffefb; stroke: #2b479a; stroke-width: 1.6; }
+.diagram .heading { fill: #2b479a; font-size: 1.1em; font-weight: 600; }
+.diagram .tone-a { color: #b7becc; }
+.diagram .tone-b { color: #e8a86c; }
+.diagram .tone-c { color: #93a6dc; }
+.diagram g { fill: currentColor; }
+.diagram .stream { fill: none; stroke: currentColor; }
+.diagram .axle { fill: none; stroke: #7d889f; stroke-width: 1.2; }
+.diagram .axle-tip { fill: #7d889f; }
+.diagram .since { fill: #586174; font-weight: 400; text-anchor: start; }
+.diagram .hub { fill: #2b479a; }
+.diagram .inside { fill: #fff; font-weight: 600; }
+.diagram .outcome { fill: none; stroke: #2b479a; }
+.diagram .answer { text-anchor: end; }
+.diagram .shape { fill: #f8e8d3; stroke: #dba56b; stroke-width: 1.2; }
+.diagram .shape-name { fill: #7a4310; }
+.diagram .shapes { color: #dba56b; }
 .diagram .upright { display: none; }
 @media (max-width: 700px), (min-width: 901px) and (max-width: 1240px) {
   .diagram svg { display: none; }
   .diagram .upright { display: block; max-width: 420px; font-size: 14px; }
-  .diagram .upright .large { font-size: 14.5px; }
 }
 figcaption { text-wrap: pretty; margin-top: 10px; color: var(--quiet); font-size: calc(16 * var(--u)); line-height: 1.45; }
 .chart { max-width: none; margin-top: 18px; }
