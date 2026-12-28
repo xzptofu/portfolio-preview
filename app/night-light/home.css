@@ -80,6 +80,7 @@ article { clear: both; padding: 18px 0 12px; }
 .byline span { white-space: nowrap; }
 .when { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 24px; }
 .when span { color: var(--quiet); font-size: calc(17 * var(--u)); }
+@media (max-width: 660px), (min-width: 901px) and (max-width: 1160px) { .when { flex-direction: column; } } /* where the longest name leaves no room, all the dates go below */
 .when + .byline:last-child { margin-bottom: 0 !important; }
 
 /* The field of an item, in a box of its colour, stands at the right like a date. */
