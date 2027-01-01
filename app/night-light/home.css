@@ -90,6 +90,7 @@ article { clear: both; padding: 18px 0 12px; }
 .online { border-color: #b7c5ea; background: #e7ecf9; color: #2b479a; }
 .robotics { border-color: #a5d3c3; background: #dff1ea; color: #0b6450; }
 .finance { border-color: #e6c68c; background: #fbecd1; color: #86480a; }
+.agents { border-color: #cbbfee; background: #eee9fb; color: #5a3b9c; }
 .fun { border-color: #e5b9ce; background: #f9e6ee; color: #8d2f5f; }
 
 /* An opened abstract or citation takes a row of its own under the links. */
@@ -110,6 +111,12 @@ button + span { margin-left: 14px; color: var(--quiet); font-size: calc(16 * var
 .whole { white-space: nowrap; }
 figure { max-width: calc(440 * var(--u)); margin: 14px 0 6px; }
 figure img { display: block; width: 100%; height: auto; border-radius: 4px; }
+.film { position: relative; max-width: calc(600 * var(--u)); margin-top: 16px; }
+.film video { display: block; width: 100%; height: auto; border-radius: 6px; background: #7f84f6; cursor: pointer; }
+.film button { position: absolute; right: 5px; bottom: 5px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 5px solid transparent; border-radius: 50%; background: #0b1730b3 padding-box; }
+.film button[hidden], .film:not(.playing) .pause, .playing .play { display: none; }
+.film button:hover { border-color: transparent; background-color: #0b1730; }
+.film svg { width: 18px; fill: #fff; }
 figure:has(.diagram) { max-width: calc(720 * var(--u)); margin-top: 22px; }
 .diagram svg { display: block; width: 100%; height: auto; font-size: 17px; text-anchor: middle; }
 .diagram text { fill: var(--ink); font-weight: 500; }

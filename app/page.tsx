@@ -27,6 +27,14 @@ const extras: Record<string, { byline?: ReactNode; figure?: ReactNode; more?: Re
     </>,
   },
   pynol: { figure: <PynolDiagram /> },
+  daycue: {
+    figure: (
+      <figure className="film">
+        <video src={sitePath("/daycue/demo.mp4")} poster={sitePath("/daycue/demo.webp")} width="1440" height="1008" preload="none" muted loop playsInline controls aria-label="Daycue in use, with sample data: the daily brief lists an email from a friend asking to book a table for Friday. Add task, then Confirm and add, puts it at the top of the tasks for today." />
+        <button type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path className="pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /><path className="play" d="M8 5l11 7-11 7z" /></svg></button>
+      </figure>
+    ),
+  },
   "not-my-fault": {
     figure: (
       <figure>

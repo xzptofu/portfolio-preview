@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { publication } from "./portfolio";
 
 // The field an item belongs to; each has its own colour in home.css.
-export const tags = { online: "Online Learning", robotics: "Robotics", finance: "AI4Finance", fun: "Fun Project" };
+export const tags = { online: "Online Learning", robotics: "Robotics", finance: "AI4Finance", agents: "LLM Agents", fun: "Fun Project" };
 
 export type Item = {
   id: string; // also its address, as in /#pynol
@@ -61,6 +61,16 @@ export const items: Item[] = [
       { label: "Contributions", href: "https://github.com/xzptofu/PyNOL/tree/xzp" },
       { label: "PyPI package", href: "https://pypi.org/project/pynol-xzp/" },
     ],
+  },
+  {
+    id: "daycue",
+    section: "projects",
+    title: "Daycue",
+    tag: "agents",
+    mark: "Daycue",
+    meta: "Open-source app · macOS",
+    summary: "A to-do app that sums up new email and suggests tasks, adding each one only after you confirm it. I built its email assistant on top of Super Productivity, an open-source to-do app, with read-only Gmail access, ChatGPT for the inboxes you choose, and summaries kept on the Mac.",
+    links: [{ label: "GitHub", href: "https://github.com/xzptofu/daycue" }],
   },
   {
     id: "not-my-fault",
