@@ -17,7 +17,7 @@ out = Path(sys.argv[1]).resolve()
 if out.exists() and any(out.iterdir()):
     sys.exit(f"{out} is not empty")
 
-SCENE = '<script type="module">\nimport { startScene } from "./night-light/scene.js";\nstartScene("night-light/");\n</script>'
+SCENE = '<script type="module">\nimport { startFilms } from "./night-light/films.js";\nimport { startScene } from "./night-light/scene.js";\nstartFilms();\nstartScene("night-light/");\n</script>'
 COPY = """<script type="module">
 const button = document.querySelector(".citation button"), note = button.nextElementSibling;
 button.addEventListener("click", async () => {
@@ -51,13 +51,13 @@ for source in ("app/base.css", "app/night-light/home.css"):
 (out / "night-light").mkdir()
 for source in [*(root / "app/night-light").glob("*.js"), *(root / "public/night-light").iterdir()]:
     shutil.copy(source, out / "night-light")
-for source in ("fonts/newsreader-latin-variable.woff2", "fonts/Newsreader-OFL.txt", "research/PyNOL-LICENSE.txt", "fun-projects/not-my-fault-demo.jpg", "favicon.svg"):
+for source in ("fonts/newsreader-latin-variable.woff2", "fonts/Newsreader-OFL.txt", "research/PyNOL-LICENSE.txt", "fun-projects/not-my-fault-demo.jpg", "daycue/demo.mp4", "daycue/demo.webp", "favicon.svg"):
     (out / source).parent.mkdir(exist_ok=True)
     shutil.copy(root / "public" / source, out / source)
 
 for file in [*out.rglob("*.html"), *out.rglob("*.css")]:
     text = file.read_text()
-    for link in re.findall(r'(?:href|src)="([^"]+)"|url\(["\']?([^)"\']+)', text):
+    for link in re.findall(r'(?:href|src|poster)="([^"]+)"|url\(["\']?([^)"\']+)', text):
         link = link[0] or link[1]
         if "github.io" in link and not link.startswith(live):
             sys.exit(f"{file.relative_to(out)}: broken address {link}")
